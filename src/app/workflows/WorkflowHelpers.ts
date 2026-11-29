@@ -3,6 +3,8 @@ import React from "react";
 import * as d3 from "d3";
 import { WorkflowNode, WorkflowNodeLink } from "@/app/types";
 
+export const GRID_SIZE = 24;
+
 export interface LinkData {
   id?: number;
   sourceId: number;
@@ -730,4 +732,9 @@ function getLinkLabel(link: LinkData): string | null {
     (item) => item.fieldname.toLowerCase() === "label",
   );
   return labelItem?.value || null;
+}
+
+export function snapToGrid(value: number, enabled: boolean): number {
+  if (!enabled) return Math.round(value);
+  return Math.round(value / GRID_SIZE) * GRID_SIZE;
 }

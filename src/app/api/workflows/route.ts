@@ -49,7 +49,6 @@ export async function POST(
   req: PostWorkflowsRouteRequest,
 ): Promise<PostWorkflowsRouteResponse> {
   try {
-    // const uid = Date.now().toString(36);
     const authUser = await getAuthUser(headers);
 
     if (!authUser) {
@@ -68,7 +67,6 @@ export async function POST(
     // First create the insight without evidence
     const newWorkflow = (await WorkflowOJSModel.query().insert({
       user_id: authUser.id,
-      // uid,
       name,
     })) as WorkflowOJSModel;
 

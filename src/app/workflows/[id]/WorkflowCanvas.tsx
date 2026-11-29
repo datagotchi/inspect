@@ -5,10 +5,13 @@ import * as d3 from "d3";
 
 import { WorkflowNode, WorkflowNodeLink } from "@/app/types";
 import { useWorkflowContext } from "@/app/contexts/WorkflowContext";
+import { createWorkflowNode } from "@/app/workflows/WorkflowsAPI";
+import useUser from "@/app/hooks/useUser";
 
 import {
   CARD_WIDTH,
   CARD_HEIGHT,
+  getViewportCenterCoords,
   processWorkflowLayout,
   setupCanvasZoom,
   renderPrimaryLinks,
@@ -31,6 +34,7 @@ interface WorkflowCanvasProps {
   onEditNodeMetadata?: (node: WorkflowNode) => void;
   onEditLink?: (link: WorkflowNodeLink) => void;
   onDeleteLink?: (linkId: number) => Promise<void>;
+  onNodeCreated?: (node: WorkflowNode) => void;
 }
 
 export function WorkflowCanvas({
@@ -43,14 +47,17 @@ export function WorkflowCanvas({
   onEditNodeMetadata,
   onEditLink,
   onDeleteLink,
+  onNodeCreated,
 }: WorkflowCanvasProps) {
-  const { setWorkflow, viewport, setViewport, isHydrated } =
+  const { workflow, setWorkflow, viewport, setViewport, isHydrated } =
     useWorkflowContext();
+  const { token } = useUser();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [totalNodeCount, setTotalNodeCount] = useState<number>(0);
   const [selectedCount, setSelectedCount] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isCreatingNode, setIsCreatingNode] = useState<boolean>(false);
 
   const selectedIdsRef = useRef<Set<number>>(new Set());
 
@@ -95,6 +102,44 @@ export function WorkflowCanvas({
       });
     },
     [setWorkflow],
+  );
+
+  // Create a new node placed at the current viewport center
+  const handleCreateNode = useCallback(
+    async (label: string, type: string | number) => {
+      if (!workflow) return null;
+      setIsCreatingNode(true);
+      try {
+        const created = await createWorkflowNode(
+          workflow.id,
+          {
+            label: label.trim(),
+            type: String(type),
+          },
+          token,
+        );
+
+        if (!created) return null;
+
+        const { x, y } = getViewportCenterCoords(viewport);
+        const positionedNode: WorkflowNode = { ...created, x, y };
+
+        setWorkflow((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            updated_at: new Date().toISOString(),
+            nodes: [...(prev.nodes ?? []), positionedNode],
+          };
+        });
+
+        onNodeCreated?.(positionedNode);
+        return positionedNode;
+      } finally {
+        setIsCreatingNode(false);
+      }
+    },
+    [workflow, viewport, token, setWorkflow, onNodeCreated],
   );
 
   // D3 rendering effect
@@ -300,6 +345,17 @@ export function WorkflowCanvas({
           <span className="text-slate-400 font-normal hidden md:inline">
             Drag blank space to pan • Shift+Drag to box-select • Wheel to zoom
           </span>
+          <button
+            type="button"
+            disabled={isCreatingNode || !workflow}
+            onClick={() => {
+              void handleCreateNode("New Node", "default");
+            }}
+            className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-50 text-xs font-medium transition-colors"
+            title="Create a new node at the center of the current viewport"
+          >
+            {isCreatingNode ? "Adding..." : "+ New Node"}
+          </button>
           <button
             type="button"
             onClick={toggleFullscreen}

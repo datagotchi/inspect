@@ -17,7 +17,6 @@ export class EvidenceModel extends PostgresBaseModel implements EvidenceRecord {
 
   summary!: SummaryModel;
   title!: string;
-  uid?: string;
 
   static jsonSchema = {
     type: "object",

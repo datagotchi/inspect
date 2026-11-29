@@ -80,7 +80,6 @@ export async function POST(
   req: PostInsightsRouteRequest,
 ): Promise<PostInsightsRouteResponse> {
   try {
-    const uid = Date.now().toString(36);
     const authUser = await getAuthUser(headers);
 
     if (!authUser?.id) {
@@ -103,7 +102,6 @@ export async function POST(
     // First create the insight without evidence
     const insertData: Partial<InsightModel> = {
       user_id: authUser.id,
-      uid,
       title,
     };
     if (description !== undefined) {
