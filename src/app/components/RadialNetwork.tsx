@@ -7,8 +7,8 @@ import { Fact, Insight, InsightLink } from "../types";
 import styles from "../../styles/components/network.module.css";
 
 interface CrossLink {
-  sourceId: string;
-  targetId: string;
+  sourceId: number;
+  targetId: number;
   label: string;
 }
 
@@ -19,7 +19,7 @@ interface HybridNetworkProps {
 }
 
 type SimNode = d3.SimulationNodeDatum & {
-  id: string;
+  id: number;
   insight: Insight;
   depth: number;
   hasChildren: boolean;
@@ -62,8 +62,8 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
         onNodeClick(insight);
         return;
       }
-      if (insight.uid) {
-        router.push(`/insights/${insight.uid}`);
+      if (insight.id) {
+        router.push(`/insights/${insight.id}`);
       }
     },
     [onNodeClick, router],
@@ -107,13 +107,13 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     }
 
     const insightsData = data as Insight[];
-    const insightMap = new Map<string, Insight>();
+    const insightMap = new Map<number, Insight>();
 
     const populateMap = (input: Insight[] | Insight) => {
       const items = Array.isArray(input) ? input : [input];
       for (const item of items) {
-        if (item.uid && !insightMap.has(item.uid)) {
-          insightMap.set(item.uid, item);
+        if (item.id && !insightMap.has(item.id)) {
+          insightMap.set(item.id, item);
         }
 
         if (item.children && item.children.length > 0) {
@@ -131,9 +131,9 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     populateMap(insightsData);
 
     const resolveChild = (link: InsightLink): Insight | undefined => {
-      const fallbackUid = (link as unknown as Partial<Insight>).uid;
+      const fallbackUid = (link as unknown as Partial<Insight>).id;
       const childObj = link.childInsight
-        ? insightMap.get(link.childInsight.uid!) || link.childInsight
+        ? insightMap.get(link.childInsight.id!) || link.childInsight
         : fallbackUid
           ? insightMap.get(fallbackUid) || (link as unknown as Insight)
           : undefined;
@@ -142,42 +142,42 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
 
     const roots = insightsData.filter(
       (i) =>
-        !!i.uid &&
+        !!i.id &&
         (!i.parents ||
           i.parents.length === 0 ||
           !i.parents.some(
             (p: InsightLink) =>
-              p.parentInsight && insightMap.has(p.parentInsight.uid!),
+              p.parentInsight && insightMap.has(p.parentInsight.id!),
           )),
     );
 
     const nodes: SimNode[] = [];
-    const nodeById = new Map<string, SimNode>();
+    const nodeById = new Map<number, SimNode>();
     const links: SimLink[] = [];
     const linkKeys = new Set<string>();
 
     const addNode = (insight: Insight, depth: number) => {
-      if (!insight.uid || nodeById.has(insight.uid)) {
-        return nodeById.get(insight.uid!);
+      if (!insight.id || nodeById.has(insight.id)) {
+        return nodeById.get(insight.id!);
       }
       const hasChildren = !!(
         insight.children &&
         insight.children.some((link) => !!resolveChild(link))
       );
       const node: SimNode = {
-        id: insight.uid,
+        id: insight.id,
         insight,
         depth,
         hasChildren,
       };
       nodes.push(node);
-      nodeById.set(insight.uid, node);
+      nodeById.set(insight.id, node);
       return node;
     };
 
     const addLink = (
-      sourceId: string,
-      targetId: string,
+      sourceId: number,
+      targetId: number,
       kind: SimLink["kind"],
     ) => {
       const key = `${kind}:${sourceId}->${targetId}`;
@@ -189,13 +189,13 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
 
     const walk = (insight: Insight, depth: number) => {
       addNode(insight, depth);
-      if (!insight.children?.length || !insight.uid) return;
+      if (!insight.children?.length || !insight.id) return;
       for (const link of insight.children) {
         const child = resolveChild(link);
-        if (!child?.uid) continue;
-        const existed = nodeById.has(child.uid);
-        addNode(child, existed ? nodeById.get(child.uid)!.depth : depth + 1);
-        addLink(insight.uid, child.uid, "hierarchy");
+        if (!child?.id) continue;
+        const existed = nodeById.has(child.id);
+        addNode(child, existed ? nodeById.get(child.id)!.depth : depth + 1);
+        addLink(insight.id, child.id, "hierarchy");
         if (!existed) walk(child, depth + 1);
       }
     };
@@ -205,7 +205,7 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     }
 
     for (const insight of insightsData) {
-      if (insight.uid && !nodeById.has(insight.uid)) {
+      if (insight.id && !nodeById.has(insight.id)) {
         walk(insight, 0);
       }
     }
@@ -352,20 +352,20 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       .style("cursor", "pointer")
       .style("pointer-events", "all");
 
-    const adjacency = new Map<string, Set<string>>();
+    const adjacency = new Map<number, Set<number>>();
     for (const link of links) {
       const sourceId =
         typeof link.source === "object"
           ? (link.source as SimNode).id
-          : String(link.source);
+          : link.source;
       const targetId =
         typeof link.target === "object"
           ? (link.target as SimNode).id
           : String(link.target);
-      if (!adjacency.has(sourceId)) adjacency.set(sourceId, new Set());
-      if (!adjacency.has(targetId)) adjacency.set(targetId, new Set());
-      adjacency.get(sourceId)!.add(targetId);
-      adjacency.get(targetId)!.add(sourceId);
+      // if (!adjacency.has(sourceId)) adjacency.set(sourceId, new Set());
+      // if (!adjacency.has(targetId)) adjacency.set(targetId, new Set());
+      // adjacency.get(sourceId)!.add(targetId);
+      // adjacency.get(targetId)!.add(sourceId);
     }
 
     const clearFocus = () => {
@@ -377,8 +377,8 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       crossLayer.classed(styles.linkFocused, false);
     };
 
-    const focusNode = (id: string) => {
-      const connected = adjacency.get(id) ?? new Set<string>();
+    const focusNode = (id: number) => {
+      const connected = adjacency.get(id) ?? new Set<number>();
       nodeLayer.classed(
         styles.nodeDimmed,
         (n) => n.id !== id && !connected.has(n.id),

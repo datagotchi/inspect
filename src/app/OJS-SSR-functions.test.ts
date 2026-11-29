@@ -41,7 +41,7 @@ describe("Objection.js Server-Side Rendering functions", () => {
   });
 
   it("getInsightFromServer should fetch insight data from the server", async () => {
-    const uid = "insight-uid";
+    const id = "1";
     const mockResponse = { id: 1, title: "Insight Title" };
 
     jest.spyOn(InsightModel, "query").mockReturnValue(mockQueryBuilder as any);
@@ -49,14 +49,14 @@ describe("Objection.js Server-Side Rendering functions", () => {
       return Promise.resolve(mockResponse).then(resolve);
     });
 
-    const result = await getInsightFromServer({ uid });
+    const result = await getInsightFromServer({ id });
     expect(InsightModel.query).toHaveBeenCalled();
     expect(result).toEqual(mockResponse);
     jest.clearAllMocks();
   });
 
   it("getLinkFromServer should fetch link data from the server", async () => {
-    const uid = "link-uid";
+    const id = "1";
     const mockResponse = { id: 1, url: "http://example.com" };
 
     jest.spyOn(SummaryModel, "query").mockReturnValue(mockQueryBuilder as any);
@@ -64,7 +64,7 @@ describe("Objection.js Server-Side Rendering functions", () => {
       return Promise.resolve(mockResponse).then(resolve);
     });
 
-    const result = await getLinkFromServer(uid);
+    const result = await getLinkFromServer(id);
     expect(SummaryModel.query).toHaveBeenCalled();
     expect(result).toEqual(mockResponse);
     jest.clearAllMocks();

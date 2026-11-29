@@ -102,7 +102,7 @@ describe("EditableText", () => {
       const { getByDisplayValue } = render(
         <EditableText
           apiRoot="/api"
-          insight={{ title: "Test Title", uid: "asdf" } as Insight}
+          insight={{ title: "Test Title", id: 1 } as Insight}
           fieldName={"title"}
         />,
       );
@@ -162,7 +162,7 @@ describe("EditableText", () => {
       const { getByDisplayValue } = render(
         <EditableText
           apiRoot="/api"
-          insight={{ title: "Test Title", uid: "asdf" } as Insight}
+          insight={{ title: "Test Title", id: 1 } as Insight}
           fieldName={"title"}
         />,
       );
@@ -217,7 +217,7 @@ describe("EditableText", () => {
       const { getByDisplayValue } = render(
         <EditableText
           apiRoot="/api"
-          insight={{ title: "Unchanged Title", uid: "uid123" } as Insight}
+          insight={{ title: "Unchanged Title", id: 1 } as Insight}
           fieldName={"title"}
         />,
       );
@@ -293,7 +293,7 @@ describe("EditableText", () => {
       const { getByDisplayValue } = render(
         <EditableText
           apiRoot="/api"
-          insight={{ description: "Test Description", uid: "asdf" } as Insight}
+          insight={{ description: "Test Description", id: 1 } as Insight}
           fieldName={"description"}
           isTextarea={true}
         />,

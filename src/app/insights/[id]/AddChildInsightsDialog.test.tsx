@@ -16,7 +16,6 @@ jest.mock("../../components/FactsTable", () => (props: any) => (
           {
             id: "child1",
             title: "Child 1",
-            uid: "u1",
             updated_at: "2024-01-01",
           },
         ])

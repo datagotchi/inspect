@@ -33,24 +33,24 @@ describe("Linkpage", () => {
     };
     mockGetUserFromServer.mockResolvedValue(mockUser);
 
-    const props = { params: Promise.resolve({ uid: "test-uid" }) };
+    const props = { params: Promise.resolve({ id: 1 }) };
     const response = await Linkpage(props);
 
     expect(response.props).toEqual({
       linkInput: mockLink,
       currentUser: mockUser,
     });
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
+    expect(mockGetLinkFromServer).toHaveBeenCalledWith(1);
     expect(mockGetUserFromServer).toHaveBeenCalledWith("123");
   });
 
   it("renders no summary message when link is not found", async () => {
     (getLinkFromServer as jest.Mock).mockResolvedValue(null);
 
-    const props = { params: Promise.resolve({ uid: "test-uid" }) };
+    const props = { params: Promise.resolve({ id: 1 }) };
     const response = await Linkpage(props);
 
-    expect(response.props.children).toEqual("No link with this UID");
+    expect(response.props.children).toEqual("No link with this ID");
   });
 });
 
@@ -60,7 +60,7 @@ describe("generateMetadata", () => {
     const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
     mockGetLinkFromServer.mockResolvedValue(link);
 
-    const params = { uid: "test-uid" };
+    const params = { id: 1 };
     const metadata = await generateMetadata({
       params: Promise.resolve(params),
     });
@@ -78,19 +78,19 @@ describe("generateMetadata", () => {
         creator: "@bobstark",
       },
     });
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
+    expect(mockGetLinkFromServer).toHaveBeenCalledWith(1);
   });
 
   it("returns undefined metadata when link is not found", async () => {
     const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
     mockGetLinkFromServer.mockResolvedValue(null);
 
-    const params = { uid: "test-uid" };
+    const params = { id: 1 };
     const metadata = await generateMetadata({
       params: Promise.resolve(params),
     });
 
     expect(metadata).toBeUndefined();
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
+    expect(mockGetLinkFromServer).toHaveBeenCalledWith(1);
   });
 });

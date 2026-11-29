@@ -14,7 +14,7 @@ jest.mock("next/headers");
 jest.mock("../functions");
 jest.mock("./ClientSidePage");
 
-describe("GET /insights/uid SSR page", () => {
+describe("GET /insights/id SSR page", () => {
   const mockHeaders = {
     get: jest.fn().mockImplementation((key) => {
       if (key == "x-origin") {
@@ -37,7 +37,6 @@ describe("GET /insights/uid SSR page", () => {
   it("should render the InsightPage with insight data", async () => {
     const mockInsight = {
       id: 1,
-      uid: "123",
       title: "Test Insight",
       evidence: [],
       parent_uids: ["456"],
@@ -49,7 +48,7 @@ describe("GET /insights/uid SSR page", () => {
     (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
 
     const result = await InsightPage({
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: 123 }),
     });
     expect(result.props).toEqual({
       insight: mockInsight,
@@ -57,22 +56,22 @@ describe("GET /insights/uid SSR page", () => {
     });
 
     expect(getInsightFromServer).toHaveBeenCalledTimes(1);
-    expect(getInsightFromServer).toHaveBeenCalledWith({ uid: "123" });
+    expect(getInsightFromServer).toHaveBeenCalledWith({ id: 123 });
     expect(getUserFromServer).toHaveBeenCalledWith(1);
   });
 
-  it("should return an error message when the insight is not found via UID", async () => {
+  it("should return an error message when the insight is not found via ID", async () => {
     (getInsightFromServer as jest.Mock).mockResolvedValue(null);
 
     const result = await InsightPage({
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: 123 }),
     });
 
     expect(result.props).toEqual({
-      children: "No insight with that UID found.",
+      children: "No insight with that ID found.",
     });
 
-    expect(getInsightFromServer).toHaveBeenCalledWith({ uid: "123" });
+    expect(getInsightFromServer).toHaveBeenCalledWith({ id: 123 });
   });
 });
 
@@ -98,7 +97,7 @@ describe("generateMetadata", () => {
 
   it("should generate metadata for an insight", async () => {
     const mockInsight = {
-      uid: "123",
+      id: 123,
       title: "Test Insight",
       evidence: [{ summary_id: 1 }, { summary_id: 2 }, { summary_id: 3 }],
       children: [],
@@ -111,7 +110,7 @@ describe("generateMetadata", () => {
 
     const metadata = await generateMetadata({
       origin: "http://localhost",
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: 123 }),
     });
 
     expect(metadata).toEqual({
@@ -134,7 +133,7 @@ describe("generateMetadata", () => {
 
     const metadata = await generateMetadata({
       origin: "http://localhost",
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: 123 }),
     });
 
     expect(metadata).toBeUndefined();

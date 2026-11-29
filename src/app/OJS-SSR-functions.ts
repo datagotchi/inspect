@@ -2,7 +2,7 @@ import "@/app/api/postgres";
 import { UserLibSqlModel } from "@/app/api/models/users";
 
 import { Insight, User, Link } from "./types";
-import { InsightRouteProps } from "./api/insights/[uid]/route";
+import { InsightRouteProps } from "./api/insights/[id]/route";
 import { InsightModel } from "./api/models/insights";
 import { SummaryModel } from "./api/models/summaries";
 
@@ -27,7 +27,7 @@ export const getInsightFromServer = async (
   params: Awaited<InsightRouteProps["params"]>,
 ): Promise<Insight | null> => {
   try {
-    const insight = await InsightModel.query().where("uid", params.uid!);
+    const insight = await InsightModel.query().where("id", params.id!);
 
     if (!insight) {
       return null;
@@ -35,16 +35,16 @@ export const getInsightFromServer = async (
 
     return JSON.parse(JSON.stringify(insight)) as Insight;
   } catch (error) {
-    console.error(`Error fetching insight ${params.uid} in SSR:`, error);
+    console.error(`Error fetching insight ${params.id} in SSR:`, error);
     return null;
   }
 };
 
-export const getLinkFromServer = async (uid: string): Promise<Link | null> => {
+export const getLinkFromServer = async (id: number): Promise<Link | null> => {
   try {
     const summary = (await SummaryModel.query().findOne(
-      "summaries.uid",
-      uid,
+      "summaries.id",
+      id,
     )) as Link;
 
     if (!summary) {
@@ -53,7 +53,7 @@ export const getLinkFromServer = async (uid: string): Promise<Link | null> => {
 
     return summary;
   } catch (error) {
-    console.error(`Error fetching link/summary ${uid} in SSR:`, error);
+    console.error(`Error fetching link/summary ${id} in SSR:`, error);
     return null;
   }
 };

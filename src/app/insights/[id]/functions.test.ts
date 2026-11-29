@@ -293,7 +293,7 @@ describe("potentialInsightsWithoutLoops", () => {
     const result = potentialInsightsWithoutLoops(insight, potentialInsights);
 
     // Should exclude i1
-    expect(result.map((i: any) => i.uid)).toEqual([]);
+    expect(result.map((i: any) => i.id)).toEqual([]);
   });
 
   it("filters out insights that are children of the specified insight", async () => {
@@ -344,6 +344,6 @@ describe("potentialInsightsWithoutLoops", () => {
     const result = potentialInsightsWithoutLoops(insight, potentialInsights);
 
     // Should exclude i2, i3
-    expect(result.map((i: any) => i.uid)).toEqual([]);
+    expect(result.map((i: any) => i.id)).toEqual([]);
   });
 });

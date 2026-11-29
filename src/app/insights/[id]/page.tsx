@@ -18,11 +18,11 @@ export async function generateMetadata({
   params,
 }: {
   origin: string;
-  params: Promise<{ uid: string }>;
+  params: Promise<{ id: number }>;
 }): Promise<Metadata | undefined> {
   const currentUrl = (await headers()).get("x-url");
-  const uid = (await params).uid;
-  const insight = await getInsightFromServer({ uid });
+  const id = (await params).id;
+  const insight = await getInsightFromServer({ id });
   if (insight) {
     return {
       openGraph: {
@@ -53,10 +53,10 @@ export async function generateMetadata({
 const InsightPage = async ({
   params,
 }: {
-  params: Promise<{ uid: string }>;
+  params: Promise<{ id: number }>;
 }): Promise<React.JSX.Element> => {
-  const uid = (await params).uid;
-  const insight = await getInsightFromServer({ uid });
+  const id = (await params).id;
+  const insight = await getInsightFromServer({ id });
   if (insight) {
     const authUser = await getAuthUser(headers);
     const currentUser = authUser ? await getUserFromServer(authUser.id!) : null;
@@ -65,7 +65,7 @@ const InsightPage = async ({
       <ClientSidePage insight={insight} currentUser={currentUser || null} />
     );
   } else {
-    return <div>No insight with that UID found.</div>;
+    return <div>No insight with that ID found.</div>;
   }
 };
 

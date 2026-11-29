@@ -35,7 +35,6 @@ export type Indexable = {
 
 export type Fact = Indexable & {
   id?: number;
-  uid?: string;
   title?: string;
   parent_id?: number | null; // Direct parent reference
   user_id?: number;

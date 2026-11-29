@@ -8,7 +8,7 @@ import { Insight, InsightEvidence } from "../../../types";
 import { getAuthUser } from "../../../functions";
 
 export interface InsightRouteProps {
-  params: Promise<{ uid?: string }>;
+  params: Promise<{ id?: string }>;
 }
 
 export interface GetLinksSearchParams {

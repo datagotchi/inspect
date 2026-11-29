@@ -71,14 +71,11 @@ const Dashboard = async ({ children }: Props): Promise<React.JSX.Element> => {
                   <Link href="/fieldnotes" className="inspect-nav-link">
                     My Fieldnotes
                   </Link>
-                  <Link href="/brainstorm" className="inspect-nav-link">
-                    My Brainstorming
+                  <Link href="/insights" className="inspect-nav-link">
+                    My Insights
                   </Link>
                   <Link href="/workflows" className="inspect-nav-link">
                     My Workflows
-                  </Link>
-                  <Link href="/insights" className="inspect-nav-link">
-                    My Insights
                   </Link>
                 </nav>
               )}

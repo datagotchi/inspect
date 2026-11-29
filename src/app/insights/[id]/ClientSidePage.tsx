@@ -26,17 +26,17 @@ const ClientSidePage = ({
   const localGraphData = useMemo(() => {
     if (!insight) return [];
 
-    const map = new Map<string, Insight>();
+    const map = new Map<number, Insight>();
 
-    if (insight.uid) {
-      map.set(insight.uid, insight);
+    if (insight.id) {
+      map.set(insight.id, insight);
     }
 
     if (insight.children && insight.children.length > 0) {
       for (const link of insight.children) {
         const child = link.childInsight;
-        if (child && child.uid && !map.has(child.uid)) {
-          map.set(child.uid, child);
+        if (child && child.id && !map.has(child.id)) {
+          map.set(child.id, child);
         }
       }
     }
@@ -44,8 +44,8 @@ const ClientSidePage = ({
     if (insight.parents && insight.parents.length > 0) {
       for (const link of insight.parents) {
         const parent = link.parentInsight;
-        if (parent && parent.uid && !map.has(parent.uid)) {
-          map.set(parent.uid, parent);
+        if (parent && parent.id && !map.has(parent.id)) {
+          map.set(parent.id, parent);
         }
       }
     }
@@ -138,11 +138,11 @@ const ClientSidePage = ({
                     if (!parent) return null;
                     return (
                       <li
-                        key={link.id || parent.uid}
+                        key={link.id || parent.id}
                         className={styles.linkItem}
                       >
                         <Link
-                          href={`/insights/${parent.uid}`}
+                          href={`/insights/${parent.id}`}
                           className={styles.nodeLink}
                         >
                           {parent.title || "Untitled Parent"}
@@ -166,12 +166,9 @@ const ClientSidePage = ({
                     const child = link.childInsight;
                     if (!child) return null;
                     return (
-                      <li
-                        key={link.id || child.uid}
-                        className={styles.linkItem}
-                      >
+                      <li key={link.id || child.id} className={styles.linkItem}>
                         <Link
-                          href={`/insights/${child.uid}`}
+                          href={`/insights/${child.id}`}
                           className={styles.nodeLink}
                         >
                           {child.title || "Untitled Child"}

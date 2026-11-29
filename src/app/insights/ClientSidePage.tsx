@@ -50,8 +50,8 @@ const ClientSidePage = ({
       setLiveData((prev) => [...newInsights, ...prev]);
 
       const created = newInsights[0];
-      if (created?.uid) {
-        router.push(`/insights/${created.uid}`);
+      if (created?.id) {
+        router.push(`/insights/${created.id}`);
         return;
       }
 
@@ -100,7 +100,7 @@ const ClientSidePage = ({
           setLiveData((prev) =>
             prev.map((insight) => {
               const updated = response.facts.find(
-                (f) => f.uid === insight.uid,
+                (f) => f.id === insight.id,
               ) as Insight | undefined;
               return updated ? { ...insight, ...updated } : insight;
             }),
@@ -184,11 +184,11 @@ const ClientSidePage = ({
                   const childCount = insight.children?.length ?? 0;
                   return (
                     <li
-                      key={insight.uid || insight.id}
+                      key={insight.id}
                       className={styles.insightCard}
                     >
                       <Link
-                        href={`/insights/${insight.uid}`}
+                        href={`/insights/${insight.id}`}
                         className={styles.insightCardLink}
                       >
                         <div className={styles.insightCardBody}>
