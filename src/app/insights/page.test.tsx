@@ -3,7 +3,7 @@
  */
 import InsightsPage from "./page";
 import { getInsights } from "./functions";
-import { getUserFromServer } from "../OJS-SSR-functions";
+import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
 
 jest.mock("./functions", () => ({
   getInsights: jest.fn(),
@@ -27,7 +27,7 @@ describe("InsightsPage", () => {
     const mockUser = { id: 1, name: "Test User" };
     const mockInsights = [{ id: 1, title: "Test Insight" }];
 
-    (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
+    (GETUserFromServer as jest.Mock).mockResolvedValue(mockUser);
     (getInsights as jest.Mock).mockResolvedValue(mockInsights);
 
     const mockHeaders = {
@@ -50,7 +50,7 @@ describe("InsightsPage", () => {
 
     await InsightsPage();
 
-    expect(getUserFromServer).toHaveBeenCalledWith(mockUser.id);
+    expect(GETUserFromServer).toHaveBeenCalledWith(mockUser.id);
     expect(getInsights).toHaveBeenCalledWith(
       "test-origin",
       "test-token",

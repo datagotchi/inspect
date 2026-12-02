@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { getAuthUser } from "../functions";
 import { getWorkflows } from "./functions";
 import ClientSidePage from "./ClientSidePage";
-import { getUserFromServer } from "../OJS-SSR-functions";
+import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { NextRequest } from "next/server";
 
 const WorkflowsPage = async (): Promise<React.JSX.Element> => {
   // 1. Resolve auth user
@@ -19,14 +20,21 @@ const WorkflowsPage = async (): Promise<React.JSX.Element> => {
   }
 
   // 2. Fetch full user & user workflows in parallel directly on the server
-  const [currentUser, workflows] = await Promise.all([
-    getUserFromServer(authUser.id),
+  const [getUserResponse, workflows] = await Promise.all([
+    GETUserFromServer(new NextRequest(""), {
+      params: Promise.resolve({ id: String(authUser.id) }),
+    }),
     getWorkflows({ userId: authUser.id, offset: 0, limit: 20 }),
   ]);
 
-  return (
-    <ClientSidePage workflows={workflows} currentUser={currentUser || null} />
-  );
+  if (getUserResponse.ok) {
+    const currentUser = await getUserResponse.json();
+
+    return (
+      <ClientSidePage workflows={workflows} currentUser={currentUser || null} />
+    );
+  }
+  return <div>???</div>;
 };
 
 export default WorkflowsPage;

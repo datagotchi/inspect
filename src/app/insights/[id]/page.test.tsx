@@ -4,13 +4,12 @@
 import { cookies, headers } from "next/headers";
 
 import InsightPage, { generateMetadata } from "./page";
-import {
-  getInsightFromServer,
-  getUserFromServer,
-} from "../../OJS-SSR-functions";
+import { GET as GETInsightFromServer } from "@/app/api/insights/[id]/route";
+import { GET as GETUserFromServer } from "@/app/api/insights/[id]/route";
 
-jest.mock("../../OJS-SSR-functions");
 jest.mock("next/headers");
+jest.mock("@/app/api/insights/[id]/route");
+jest.mock("@/app/api/users/[id]/route");
 jest.mock("../functions");
 jest.mock("./ClientSidePage");
 
@@ -44,8 +43,8 @@ describe("GET /insights/id SSR page", () => {
     };
     const mockUser = { id: 4 };
 
-    (getInsightFromServer as jest.Mock).mockResolvedValueOnce(mockInsight);
-    (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
+    (GETInsightFromServer as jest.Mock).mockResolvedValueOnce(mockInsight);
+    (GETUserFromServer as jest.Mock).mockResolvedValue(mockUser);
 
     const result = await InsightPage({
       params: Promise.resolve({ id: 123 }),
@@ -55,13 +54,13 @@ describe("GET /insights/id SSR page", () => {
       currentUser: mockUser,
     });
 
-    expect(getInsightFromServer).toHaveBeenCalledTimes(1);
-    expect(getInsightFromServer).toHaveBeenCalledWith({ id: 123 });
-    expect(getUserFromServer).toHaveBeenCalledWith(1);
+    expect(GETInsightFromServer).toHaveBeenCalledTimes(1);
+    expect(GETInsightFromServer).toHaveBeenCalledWith({ id: 123 });
+    expect(GETUserFromServer).toHaveBeenCalledWith(1);
   });
 
   it("should return an error message when the insight is not found via ID", async () => {
-    (getInsightFromServer as jest.Mock).mockResolvedValue(null);
+    (GETInsightFromServer as jest.Mock).mockResolvedValue(null);
 
     const result = await InsightPage({
       params: Promise.resolve({ id: 123 }),
@@ -71,7 +70,7 @@ describe("GET /insights/id SSR page", () => {
       children: "No insight with that ID found.",
     });
 
-    expect(getInsightFromServer).toHaveBeenCalledWith({ id: 123 });
+    expect(GETInsightFromServer).toHaveBeenCalledWith({ id: 123 });
   });
 });
 
@@ -103,7 +102,7 @@ describe("generateMetadata", () => {
       children: [],
     };
 
-    (getInsightFromServer as jest.Mock).mockResolvedValue(mockInsight);
+    (GETInsightFromServer as jest.Mock).mockResolvedValue(mockInsight);
     mockHeaders.get
       .mockReturnValueOnce("http://localhost")
       .mockReturnValueOnce("http://localhost/insight/123");
@@ -129,7 +128,7 @@ describe("generateMetadata", () => {
   });
 
   it("should handle case when insight is not found", async () => {
-    (getInsightFromServer as jest.Mock).mockResolvedValue(null);
+    (GETInsightFromServer as jest.Mock).mockResolvedValue(null);
 
     const metadata = await generateMetadata({
       origin: "http://localhost",

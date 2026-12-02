@@ -183,10 +183,7 @@ const ClientSidePage = ({
                   const citationCount = insight.evidence?.length ?? 0;
                   const childCount = insight.children?.length ?? 0;
                   return (
-                    <li
-                      key={insight.id}
-                      className={styles.insightCard}
-                    >
+                    <li key={insight.id} className={styles.insightCard}>
                       <Link
                         href={`/insights/${insight.id}`}
                         className={styles.insightCardLink}

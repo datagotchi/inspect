@@ -2,7 +2,8 @@
  * @jest-environment node
  */
 import Linkpage, { generateMetadata } from "./page";
-import { getLinkFromServer, getUserFromServer } from "../../OJS-SSR-functions";
+import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETLinkFromServer } from "@/app/api/links/[uid]/route";
 
 jest.mock("../../OJS-SSR-functions");
 jest.mock("next/headers", () => ({
@@ -20,13 +21,13 @@ jest.mock("next/headers", () => ({
 
 describe("Linkpage", () => {
   it("returns the ClientSidePage after getting link and user data", async () => {
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
+    const mockGetLinkFromServer = GETLinkFromServer as jest.Mock;
     const mockLink = {
       id: "link-id",
       title: "Test Link",
     };
     mockGetLinkFromServer.mockResolvedValue(mockLink);
-    const mockGetUserFromServer = getUserFromServer as jest.Mock;
+    const mockGetUserFromServer = GETUserFromServer as jest.Mock;
     const mockUser = {
       id: "user-id",
       name: "Test User",
@@ -45,7 +46,7 @@ describe("Linkpage", () => {
   });
 
   it("renders no summary message when link is not found", async () => {
-    (getLinkFromServer as jest.Mock).mockResolvedValue(null);
+    (GETLinkFromServer as jest.Mock).mockResolvedValue(null);
 
     const props = { params: Promise.resolve({ id: 1 }) };
     const response = await Linkpage(props);
@@ -57,7 +58,7 @@ describe("Linkpage", () => {
 describe("generateMetadata", () => {
   it("generates metadata for link", async () => {
     const link = { title: "Test Link", imageUrl: "http://test.com/image.jpg" };
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
+    const mockGetLinkFromServer = GETLinkFromServer as jest.Mock;
     mockGetLinkFromServer.mockResolvedValue(link);
 
     const params = { id: 1 };
@@ -82,7 +83,7 @@ describe("generateMetadata", () => {
   });
 
   it("returns undefined metadata when link is not found", async () => {
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
+    const mockGetLinkFromServer = GETLinkFromServer as jest.Mock;
     mockGetLinkFromServer.mockResolvedValue(null);
 
     const params = { id: 1 };
