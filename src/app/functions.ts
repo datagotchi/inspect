@@ -188,9 +188,11 @@ export const getDisabledInsightIds = (
 
 export const getAuthUser = async (
   headers: () => Promise<ReadonlyHeaders>,
-): Promise<User | null> => {
+): Promise<User | undefined> => {
   const authUserString = (await headers()).get("x-authUser");
-  return authUserString ? (JSON.parse(authUserString) as User) : null;
+  if (authUserString) {
+    return JSON.parse(authUserString) as User;
+  }
 };
 
 export const getColumnName = (
@@ -325,11 +327,11 @@ export function serializeWorkflowToJsonLd(
   });
 
   const linkGraph: JsonLdCausalLink[] = (workflow.links ?? []).map((link) => {
-    const sourceUri = `${wfUri}:node:${link.parent_id}`;
-    const targetUri = `${wfUri}:node:${link.child_id}`;
+    const sourceUri = `${wfUri}:node:${link.from_id}`;
+    const targetUri = `${wfUri}:node:${link.to_id}`;
 
     return {
-      id: `${wfUri}:link:${link.id ?? `${link.parent_id}-${link.child_id}`}`,
+      id: `${wfUri}:link:${link.id ?? `${link.from_id}-${link.to_id}`}`,
       type: "CausalLink",
       source: sourceUri,
       target: targetUri,
@@ -434,8 +436,8 @@ export function deserializeJsonLdToWorkflow(
     if (entity.type === "CausalLink") {
       const linkEntity = entity as JsonLdCausalLink;
       const linkId = extractUriId(linkEntity.id);
-      const parent_id = extractUriId(linkEntity.source);
-      const child_id = extractUriId(linkEntity.target);
+      const from_id = extractUriId(linkEntity.source);
+      const to_id = extractUriId(linkEntity.target);
 
       const metadata: WorkflowLinkMetadataItem[] = Object.entries(linkEntity)
         .filter(
@@ -450,8 +452,8 @@ export function deserializeJsonLdToWorkflow(
       links.push({
         id: linkId,
         workflow_id: targetWorkflowId,
-        parent_id,
-        child_id,
+        from_id,
+        to_id,
         metadata,
       });
     } else {
@@ -482,4 +484,13 @@ export function deserializeJsonLdToWorkflow(
   }
 
   return { nodes, links };
+}
+
+export function hasValidAuth(user?: User, requireToken = false) {
+  const checks = [
+    Boolean(user),
+    Boolean(user?.id),
+    !requireToken || Boolean(user?.token),
+  ];
+  return checks.every(Boolean);
 }

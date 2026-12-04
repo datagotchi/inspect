@@ -1,13 +1,11 @@
 import React from "react";
 import { Metadata } from "next";
+import { NextRequest } from "next/server";
 import { headers } from "next/headers";
 
+import { GET as GETInsightFromServer } from "@/app/api/insights/[id]/route";
+import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
 import ClientSidePage from "./ClientSidePage";
-import {
-  getInsightFromServer,
-  getUserFromServer,
-} from "../../OJS-SSR-functions";
-// import { Insight } from "../../types";
 import { getAuthUser } from "../../functions";
 
 // const sortCitationCountDesc = (a: Insight, b: Insight) =>
@@ -18,11 +16,19 @@ export async function generateMetadata({
   params,
 }: {
   origin: string;
-  params: Promise<{ uid: string }>;
+  params: Promise<{ id: number }>;
 }): Promise<Metadata | undefined> {
   const currentUrl = (await headers()).get("x-url");
-  const uid = (await params).uid;
-  const insight = await getInsightFromServer({ uid });
+  const id = (await params).id;
+  const response = await GETInsightFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({
+        id: String(id),
+      }),
+    },
+  );
+  const insight = await response.json();
   if (insight) {
     return {
       openGraph: {
@@ -53,20 +59,35 @@ export async function generateMetadata({
 const InsightPage = async ({
   params,
 }: {
-  params: Promise<{ uid: string }>;
+  params: Promise<{ id: number }>;
 }): Promise<React.JSX.Element> => {
-  const uid = (await params).uid;
-  const insight = await getInsightFromServer({ uid });
+  const id = (await params).id;
+  const response = await GETInsightFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({
+        id: String(id),
+      }),
+    },
+  );
+  const insight = await response.json();
   if (insight) {
     const authUser = await getAuthUser(headers);
-    const currentUser = authUser ? await getUserFromServer(authUser.id!) : null;
+    if (authUser) {
+      const response = await GETUserFromServer(
+        new NextRequest("http://localhost:3000"),
+        {
+          params: Promise.resolve({ id: String(authUser.id!) }),
+        },
+      );
+      const currentUser = await response.json();
 
-    return (
-      <ClientSidePage insight={insight} currentUser={currentUser || null} />
-    );
-  } else {
-    return <div>No insight with that UID found.</div>;
+      return (
+        <ClientSidePage insight={insight} currentUser={currentUser || null} />
+      );
+    }
   }
+  return <div>No insight with that ID found.</div>;
 };
 
 export default InsightPage;

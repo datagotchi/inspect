@@ -173,7 +173,7 @@ export async function deleteWorkflowNode(
 
 export const createWorkflowLink = async (
   workflowId: number,
-  linkData: { parent_id: number; child_id: number },
+  linkData: { from_id: number; to_id: number },
   token?: string,
 ): Promise<WorkflowNodeLink | null> => {
   try {

@@ -157,7 +157,6 @@ const AddLinksAsEvidenceDialog = ({
                 id: index + 1,
                 summary_id: link.id,
                 title: link.title,
-                uid: link.uid,
                 updated_at: link.updated_at,
               })) ?? []) as unknown as InsightEvidence[]
             }

@@ -1,6 +1,6 @@
 import { Model, QueryBuilder, ref } from "objection";
 
-import "../postgres";
+import "@/app/api/postgres";
 import { Insight, InsightEvidence, InsightLink } from "../../types";
 import { CommentModel } from "./comments";
 import { EvidenceModel } from "./evidence";
@@ -11,7 +11,6 @@ export class InsightModel extends PostgresBaseModel implements Insight {
   static tableName = "insights";
 
   id?: number;
-  uid?: string;
   title!: string;
   description!: string;
   is_public!: boolean;
@@ -23,7 +22,6 @@ export class InsightModel extends PostgresBaseModel implements Insight {
     type: "object",
     properties: {
       id: { type: "integer" },
-      uid: { type: "string" },
       title: { type: "string" },
       description: { type: ["string", "null"] },
       is_public: { type: "boolean" },
@@ -41,7 +39,6 @@ export class InsightModel extends PostgresBaseModel implements Insight {
     selectDisplayColumns(builder: QueryBuilder<InsightModel>) {
       builder.select(
         "insights.id",
-        "insights.uid",
         "insights.created_at",
         "insights.updated_at",
         "insights.title",

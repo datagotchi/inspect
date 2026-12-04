@@ -18,7 +18,6 @@ export class SummaryModel extends PostgresBaseModel implements Link {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
   id?: number;
-  uid?: string;
   title!: string;
   reactions!: FactReaction[];
   comments!: FactComment[];
@@ -48,7 +47,6 @@ export class SummaryModel extends PostgresBaseModel implements Link {
         "summaries.id",
         "summaries.updated_at",
         "summaries.title",
-        "summaries.uid",
         "summaries.source_id",
       );
     },

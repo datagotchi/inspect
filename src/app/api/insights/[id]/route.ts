@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "../../postgres";
+import "@/app/api/postgres";
 import { InsightModel } from "../../models/insights";
 import { InsightLinkModel } from "../../models/insight_links";
 import { Insight, InsightEvidence } from "../../../types";
 import { getAuthUser } from "../../../functions";
 
 export interface InsightRouteProps {
-  params: Promise<{ uid?: string }>;
+  params: Promise<{ id?: string }>;
 }
 
 export interface GetLinksSearchParams {
@@ -26,10 +26,10 @@ export async function GET(
   props: InsightRouteProps,
 ): Promise<GetInsightRouteResponse> {
   const params = await props.params;
-  const { uid } = params;
-  if (!uid) {
+  const { id } = params;
+  if (!id) {
     return NextResponse.json(
-      { statusText: "A valid uid path parameter is required" },
+      { statusText: "A valid ID path parameter is required" },
       { status: 400 },
     );
   }
@@ -40,7 +40,7 @@ export async function GET(
     req.nextUrl.searchParams.get("nestedEvidenceTotals"),
   );
 
-  let query = InsightModel.query().findOne("insights.uid", uid);
+  let query = InsightModel.query().findById(id);
 
   query = query.withGraphFetched({
     reactions: true,
@@ -80,7 +80,7 @@ export async function GET(
     return NextResponse.json(insight);
   }
   return NextResponse.json(
-    { statusText: "No insight found with that uid" },
+    { statusText: "No insight found with that ID" },
     { status: 404 },
   );
 }
@@ -99,7 +99,7 @@ export interface PatchReq extends NextRequest {
 }
 
 export interface PatchInsightRouteProps {
-  params: Promise<{ uid?: string }>;
+  params: Promise<{ id?: string }>;
 }
 
 export async function PATCH(
@@ -118,11 +118,11 @@ export async function PATCH(
   }
 
   const params = await props.params;
-  const { uid } = params;
-  if (!uid || !uid.match(/^[0-9a-z]+$/)) {
+  const { id } = params;
+  if (!id) {
     return NextResponse.json(
       {
-        statusText: "A valid uid path paramter is required",
+        statusText: "A valid ID path paramter is required",
       },
       { status: 400 },
     );
@@ -159,13 +159,13 @@ export async function PATCH(
 
   try {
     const insight = await InsightModel.query()
-      .findOne("uid", uid)
+      .findById(id)
       .where("user_id", authUser.id);
 
     if (!insight?.id) {
       return NextResponse.json(
         {
-          statusText: "Insight with that uid not found",
+          statusText: "Insight with that ID not found",
         },
         { status: 404 },
       );
@@ -191,7 +191,7 @@ export async function PATCH(
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("PATCH /api/insights/[uid] failed:", error);
+    console.error("PATCH /api/insights/[id] failed:", error);
     return NextResponse.json(
       {
         statusText:
@@ -287,16 +287,16 @@ export async function DELETE(
     return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
   }
 
-  const { uid } = await props.params;
-  if (!(uid && uid.match(/^[a-z0-9]+$/))) {
+  const { id } = await props.params;
+  if (!id) {
     return NextResponse.json(
-      { statusText: "A valid uid path parameter is required" },
+      { statusText: "A valid ID path parameter is required" },
       { status: 400 },
     );
   }
 
   const insight = (await InsightModel.query().findOne({
-    uid,
+    id,
     user_id: authUser.id,
   })) as InsightModel | undefined;
 

@@ -7,19 +7,24 @@ import { Fact, Insight, InsightLink } from "../types";
 import styles from "../../styles/components/network.module.css";
 
 interface CrossLink {
-  sourceId: string;
-  targetId: string;
+  sourceId: number;
+  targetId: number;
   label: string;
 }
 
-interface HybridNetworkProps {
+interface RadialNetworkProps {
   data: Fact[];
   crossLinks: CrossLink[];
   onNodeClick?: (insight: Insight) => void;
+  snapEnabled?: boolean;
+  gridSize?: number;
+  snapCoordinate?: (value: number) => number;
+  selectedIds?: number[];
+  onToggleSelect?: (id: number) => void;
 }
 
 type SimNode = d3.SimulationNodeDatum & {
-  id: string;
+  id: number;
   insight: Insight;
   depth: number;
   hasChildren: boolean;
@@ -32,10 +37,18 @@ type SimLink = d3.SimulationLinkDatum<SimNode> & {
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
-const RadialNetwork: React.FC<HybridNetworkProps> = ({
+const defaultSnap = (value: number, gridSize = 24) =>
+  Math.round(value / gridSize) * gridSize;
+
+const RadialNetwork: React.FC<RadialNetworkProps> = ({
   data,
   crossLinks,
   onNodeClick,
+  snapEnabled = false,
+  gridSize = 24,
+  snapCoordinate,
+  selectedIds = [],
+  onToggleSelect,
 }) => {
   const router = useRouter();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -56,14 +69,26 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
   } | null>(null);
   const hidePreviewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  const applySnap = useMemo(
+    () => (value: number) => {
+      if (!snapEnabled) return value;
+      return snapCoordinate
+        ? snapCoordinate(value)
+        : defaultSnap(value, gridSize);
+    },
+    [snapEnabled, snapCoordinate, gridSize],
+  );
+
   const handleNodeNavigate = useMemo(
     () => (insight: Insight) => {
       if (onNodeClick) {
         onNodeClick(insight);
         return;
       }
-      if (insight.uid) {
-        router.push(`/insights/${insight.uid}`);
+      if (insight.id) {
+        router.push(`/insights/${insight.id}`);
       }
     },
     [onNodeClick, router],
@@ -107,13 +132,13 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     }
 
     const insightsData = data as Insight[];
-    const insightMap = new Map<string, Insight>();
+    const insightMap = new Map<number, Insight>();
 
     const populateMap = (input: Insight[] | Insight) => {
       const items = Array.isArray(input) ? input : [input];
       for (const item of items) {
-        if (item.uid && !insightMap.has(item.uid)) {
-          insightMap.set(item.uid, item);
+        if (item.id && !insightMap.has(item.id)) {
+          insightMap.set(item.id, item);
         }
 
         if (item.children && item.children.length > 0) {
@@ -131,9 +156,9 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     populateMap(insightsData);
 
     const resolveChild = (link: InsightLink): Insight | undefined => {
-      const fallbackUid = (link as unknown as Partial<Insight>).uid;
+      const fallbackUid = (link as unknown as Partial<Insight>).id;
       const childObj = link.childInsight
-        ? insightMap.get(link.childInsight.uid!) || link.childInsight
+        ? insightMap.get(link.childInsight.id!) || link.childInsight
         : fallbackUid
           ? insightMap.get(fallbackUid) || (link as unknown as Insight)
           : undefined;
@@ -142,42 +167,42 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
 
     const roots = insightsData.filter(
       (i) =>
-        !!i.uid &&
+        !!i.id &&
         (!i.parents ||
           i.parents.length === 0 ||
           !i.parents.some(
             (p: InsightLink) =>
-              p.parentInsight && insightMap.has(p.parentInsight.uid!),
+              p.parentInsight && insightMap.has(p.parentInsight.id!),
           )),
     );
 
     const nodes: SimNode[] = [];
-    const nodeById = new Map<string, SimNode>();
+    const nodeById = new Map<number, SimNode>();
     const links: SimLink[] = [];
     const linkKeys = new Set<string>();
 
     const addNode = (insight: Insight, depth: number) => {
-      if (!insight.uid || nodeById.has(insight.uid)) {
-        return nodeById.get(insight.uid!);
+      if (!insight.id || nodeById.has(insight.id)) {
+        return nodeById.get(insight.id!);
       }
       const hasChildren = !!(
         insight.children &&
         insight.children.some((link) => !!resolveChild(link))
       );
       const node: SimNode = {
-        id: insight.uid,
+        id: insight.id,
         insight,
         depth,
         hasChildren,
       };
       nodes.push(node);
-      nodeById.set(insight.uid, node);
+      nodeById.set(insight.id, node);
       return node;
     };
 
     const addLink = (
-      sourceId: string,
-      targetId: string,
+      sourceId: number,
+      targetId: number,
       kind: SimLink["kind"],
     ) => {
       const key = `${kind}:${sourceId}->${targetId}`;
@@ -189,13 +214,13 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
 
     const walk = (insight: Insight, depth: number) => {
       addNode(insight, depth);
-      if (!insight.children?.length || !insight.uid) return;
+      if (!insight.children?.length || !insight.id) return;
       for (const link of insight.children) {
         const child = resolveChild(link);
-        if (!child?.uid) continue;
-        const existed = nodeById.has(child.uid);
-        addNode(child, existed ? nodeById.get(child.uid)!.depth : depth + 1);
-        addLink(insight.uid, child.uid, "hierarchy");
+        if (!child?.id) continue;
+        const existed = nodeById.has(child.id);
+        addNode(child, existed ? nodeById.get(child.id)!.depth : depth + 1);
+        addLink(insight.id, child.id, "hierarchy");
         if (!existed) walk(child, depth + 1);
       }
     };
@@ -205,7 +230,7 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     }
 
     for (const insight of insightsData) {
-      if (insight.uid && !nodeById.has(insight.uid)) {
+      if (insight.id && !nodeById.has(insight.id)) {
         walk(insight, 0);
       }
     }
@@ -273,10 +298,12 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     nodes.forEach((node, index) => {
       const col = index % cols;
       const row = Math.floor(index / cols);
-      const jitterX = ((index * 37) % 7) - 3;
-      const jitterY = ((index * 53) % 7) - 3;
-      node.x = cols === 1 ? width / 2 : marginX + stepX * col + jitterX;
-      node.y = rows === 1 ? height / 2 : marginY + stepY * row + jitterY;
+      const jitterX = snapEnabled ? 0 : ((index * 37) % 7) - 3;
+      const jitterY = snapEnabled ? 0 : ((index * 53) % 7) - 3;
+      const rawX = cols === 1 ? width / 2 : marginX + stepX * col + jitterX;
+      const rawY = rows === 1 ? height / 2 : marginY + stepY * row + jitterY;
+      node.x = applySnap(rawX);
+      node.y = applySnap(rawY);
     });
 
     const svg = d3
@@ -348,20 +375,24 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       .selectAll("g")
       .data(nodes)
       .join("g")
-      .attr("class", styles.networkNode)
+      .attr("class", (d) =>
+        selectedSet.has(d.id)
+          ? `${styles.networkNode} ${styles.nodeFocused}`
+          : styles.networkNode,
+      )
       .style("cursor", "pointer")
       .style("pointer-events", "all");
 
-    const adjacency = new Map<string, Set<string>>();
+    const adjacency = new Map<number, Set<number>>();
     for (const link of links) {
       const sourceId =
         typeof link.source === "object"
           ? (link.source as SimNode).id
-          : String(link.source);
+          : Number(link.source);
       const targetId =
         typeof link.target === "object"
           ? (link.target as SimNode).id
-          : String(link.target);
+          : Number(link.target);
       if (!adjacency.has(sourceId)) adjacency.set(sourceId, new Set());
       if (!adjacency.has(targetId)) adjacency.set(targetId, new Set());
       adjacency.get(sourceId)!.add(targetId);
@@ -370,29 +401,32 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
 
     const clearFocus = () => {
       nodeLayer.classed(styles.nodeDimmed, false);
-      nodeLayer.classed(styles.nodeFocused, false);
+      nodeLayer.classed(styles.nodeFocused, (d) => selectedSet.has(d.id));
       linkLayer.classed(styles.linkDimmed, false);
       linkLayer.classed(styles.linkFocused, false);
       crossLayer.classed(styles.linkDimmed, false);
       crossLayer.classed(styles.linkFocused, false);
     };
 
-    const focusNode = (id: string) => {
-      const connected = adjacency.get(id) ?? new Set<string>();
+    const focusNode = (id: number) => {
+      const connected = adjacency.get(id) ?? new Set<number>();
       nodeLayer.classed(
         styles.nodeDimmed,
-        (n) => n.id !== id && !connected.has(n.id),
+        (n) => n.id !== id && !connected.has(n.id) && !selectedSet.has(n.id),
       );
-      nodeLayer.classed(styles.nodeFocused, (n) => n.id === id);
+      nodeLayer.classed(
+        styles.nodeFocused,
+        (n) => n.id === id || selectedSet.has(n.id),
+      );
       const isTouching = (l: SimLink) => {
         const s =
           typeof l.source === "object"
             ? (l.source as SimNode).id
-            : String(l.source);
+            : Number(l.source);
         const t =
           typeof l.target === "object"
             ? (l.target as SimNode).id
-            : String(l.target);
+            : Number(l.target);
         return s === id || t === id;
       };
       linkLayer.classed(styles.linkDimmed, (l) => !isTouching(l));
@@ -459,6 +493,13 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
         suppressClick = false;
         return;
       }
+      if (
+        (event.shiftKey || event.metaKey || event.ctrlKey) &&
+        onToggleSelect
+      ) {
+        onToggleSelect(d.id);
+        return;
+      }
       handleNodeNavigate(d.insight);
     };
 
@@ -476,8 +517,8 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       .attr(
         "class",
         (d) =>
-          `${styles.nodeCard}${d.depth === 0 ? ` \${styles.nodeCardRoot}` : ""}${
-            d.hasChildren && d.depth > 0 ? ` \${styles.nodeCardBranch}` : ""
+          `${styles.nodeCard}${d.depth === 0 ? ` ${styles.nodeCardRoot}` : ""}${
+            d.hasChildren && d.depth > 0 ? ` ${styles.nodeCardBranch}` : ""
           }`,
       )
       .each(function (d) {
@@ -646,6 +687,17 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
     });
 
     const applyPositions = () => {
+      if (snapEnabled) {
+        for (const node of nodes) {
+          if (node.fx == null && node.x != null) {
+            node.x = applySnap(node.x);
+          }
+          if (node.fy == null && node.y != null) {
+            node.y = applySnap(node.y);
+          }
+        }
+      }
+
       linkLayer
         .attr("x1", (d) => linkSource(d).x ?? 0)
         .attr("y1", (d) => linkSource(d).y ?? 0)
@@ -681,8 +733,8 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       .on("start", (event, d) => {
         suppressClick = false;
         if (!event.active) simulation.alphaTarget(0.2).restart();
-        d.fx = d.x;
-        d.fy = d.y;
+        d.fx = d.x != null ? applySnap(d.x) : d.x;
+        d.fy = d.y != null ? applySnap(d.y) : d.y;
       })
       .on("drag", (event, d) => {
         if (!isDragging) {
@@ -691,13 +743,17 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
           setPreview(null);
           clearFocus();
         }
-        d.fx = event.x;
-        d.fy = event.y;
+        d.fx = applySnap(event.x);
+        d.fy = applySnap(event.y);
       })
       .on("end", (event, d) => {
         const wasDragging = isDragging;
         isDragging = false;
         if (!event.active) simulation.alphaTarget(0);
+        if (snapEnabled) {
+          if (d.fx != null) d.x = applySnap(d.fx);
+          if (d.fy != null) d.y = applySnap(d.fy);
+        }
         d.fx = null;
         d.fy = null;
         if (wasDragging) {
@@ -726,7 +782,16 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
       svg.on(".zoom", null);
       svg.on("dblclick.fit", null);
     };
-  }, [data, crossLinks, size, handleNodeNavigate]);
+  }, [
+    data,
+    crossLinks,
+    size,
+    handleNodeNavigate,
+    snapEnabled,
+    applySnap,
+    selectedSet,
+    onToggleSelect,
+  ]);
 
   const handleZoomIn = () => zoomApiRef.current?.zoomBy(1.28);
   const handleZoomOut = () => zoomApiRef.current?.zoomBy(1 / 1.28);
@@ -758,6 +823,7 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
         </span>
         <span className={styles.networkHint}>
           Hover for details · click to open
+          {onToggleSelect ? " · shift/cmd+click to select" : ""}
         </span>
       </div>
 
@@ -835,7 +901,7 @@ const RadialNetwork: React.FC<HybridNetworkProps> = ({
         {preview && (
           <aside
             className={`${styles.nodePreview}${
-              preview.depth === 0 ? ` \${styles.nodePreviewRoot}` : ""
+              preview.depth === 0 ? ` ${styles.nodePreviewRoot}` : ""
             }`}
             style={{ left: preview.left, top: preview.top }}
             aria-hidden

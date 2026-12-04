@@ -20,11 +20,11 @@ import { InsightModel } from "../../models/insights";
 jest.mock("../../../functions");
 jest.mock("../../models/insights", () => {
   const mockQueryBuilder = {
+    findById: jest.fn().mockReturnThis(),
     findOne: jest.fn().mockReturnThis(),
     for: jest.fn().mockReturnThis(),
     patch: jest.fn().mockReturnThis(),
     patchAndFetchById: jest.fn().mockResolvedValue({
-      uid: "123",
       title: "Test Insight",
     }),
     delete: jest.fn().mockReturnThis(),
@@ -65,16 +65,15 @@ import { InsightLinkModel } from "../../models/insight_links";
 
 const mockInsightData = {
   id: 1,
-  uid: "123",
   title: "Test Insight",
 };
 
-describe("GET /api/insights/[uid]", () => {
+describe("GET /api/insights/[id]", () => {
   let props: InsightRouteProps;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -92,7 +91,7 @@ describe("GET /api/insights/[uid]", () => {
       Promise.resolve(callback(mockInsightData)),
     );
     props = {
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: "123" }),
     };
   });
 
@@ -119,10 +118,7 @@ describe("GET /api/insights/[uid]", () => {
       // Assert
       const json = await response.json();
       expect(json).toEqual(mockInsightData);
-      expect(InsightModel.query().findOne).toHaveBeenCalledWith(
-        "insights.uid",
-        mockInsightData.uid,
-      );
+      expect(InsightModel.query().findById).toHaveBeenCalledWith("123");
       expect(InsightModel.query().withGraphFetched).toHaveBeenCalledTimes(1);
     });
 
@@ -187,10 +183,7 @@ describe("GET /api/insights/[uid]", () => {
           },
         ],
       });
-      expect(InsightModel.query().findOne).toHaveBeenCalledWith(
-        "insights.uid",
-        mockInsightData.uid,
-      );
+      expect(InsightModel.query().findById).toHaveBeenCalledWith("123");
       expect(InsightModel.query().withGraphFetched).toHaveBeenCalledTimes(1);
     });
 
@@ -352,10 +345,10 @@ describe("GET /api/insights/[uid]", () => {
       expect(response.status).toBe(404);
 
       const json = await response.json();
-      expect(json).toEqual({ statusText: "No insight found with that uid" });
+      expect(json).toEqual({ statusText: "No insight found with that ID" });
     });
 
-    it("should return 400 if uid is missing", async () => {
+    it("should return 400 if ID is missing", async () => {
       const req = {
         nextUrl: {
           searchParams: new URLSearchParams({
@@ -371,7 +364,7 @@ describe("GET /api/insights/[uid]", () => {
 
       const json = await response.json();
       expect(json).toEqual({
-        statusText: "A valid uid path parameter is required",
+        statusText: "A valid ID path parameter is required",
       });
     });
 
@@ -432,18 +425,18 @@ describe("GET /api/insights/[uid]", () => {
       expect(response.status).toBe(404);
 
       const json = await response.json();
-      expect(json).toEqual({ statusText: "No insight found with that uid" });
+      expect(json).toEqual({ statusText: "No insight found with that ID" });
     });
   });
 });
 
-describe("PATCH /api/insights/[uid]", () => {
+describe("PATCH /api/insights/[id]", () => {
   let req: PatchReq;
   let props: PatchInsightRouteProps;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -467,7 +460,7 @@ describe("PATCH /api/insights/[uid]", () => {
       json: jest.fn(),
     } as unknown as NextRequest;
     props = {
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: "123" }),
     };
     (req.json as jest.Mock).mockResolvedValue({});
   });
@@ -498,7 +491,7 @@ describe("PATCH /api/insights/[uid]", () => {
       expect(json.description).toBe("New description");
       expect(json.is_public).toBe(true);
 
-      expect(InsightModel.query().findOne).toHaveBeenCalledTimes(1);
+      expect(InsightModel.query().findById).toHaveBeenCalledTimes(1);
       expect(InsightModel.query().patchAndFetchById).toHaveBeenCalledTimes(1);
     });
 
@@ -542,14 +535,14 @@ describe("PATCH /api/insights/[uid]", () => {
       });
     });
 
-    it("should return 400 if uid is missing", async () => {
+    it("should return 400 if ID is missing", async () => {
       props.params = Promise.resolve({});
       const response = await PATCH(req, props);
       expect(response.status).toBe(400);
 
       const json = await response.json();
       expect(json).toEqual({
-        statusText: "A valid uid path paramter is required",
+        statusText: "A valid ID path paramter is required",
       });
     });
 
@@ -569,7 +562,7 @@ describe("PATCH /api/insights/[uid]", () => {
 
       const json = await response.json();
       expect(json).toEqual({
-        statusText: "Insight with that uid not found",
+        statusText: "Insight with that ID not found",
       });
     });
   });
@@ -589,13 +582,13 @@ describe("PATCH /api/insights/[uid]", () => {
   });
 });
 
-describe("DELETE /api/insights/[uid]", () => {
+describe("DELETE /api/insights/[id]", () => {
   let req: NextRequest;
-  let props: { params: Promise<{ uid?: string }> };
+  let props: { params: Promise<{ id?: string }> };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -620,7 +613,7 @@ describe("DELETE /api/insights/[uid]", () => {
       json: jest.fn(),
     } as unknown as NextRequest;
     props = {
-      params: Promise.resolve({ uid: "123" }),
+      params: Promise.resolve({ id: "123" }),
     };
   });
 
@@ -636,13 +629,12 @@ describe("DELETE /api/insights/[uid]", () => {
 
     it("should delete insight data and owned descendants", async () => {
       props = {
-        params: Promise.resolve({ uid: "asdf" }) as Promise<{
-          uid: string;
+        params: Promise.resolve({ id: "asdf" }) as Promise<{
+          id: string;
         }>,
       };
-      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce({
+      (InsightModel.query().findById as jest.Mock).mockResolvedValueOnce({
         id: 10,
-        uid: "asdf",
         user_id: 1,
       });
       (InsightModel.query().whereIn as jest.Mock).mockResolvedValueOnce(1);
@@ -653,16 +645,19 @@ describe("DELETE /api/insights/[uid]", () => {
       const json = await response.json();
       expect(json).toEqual({ statusText: "success" });
       expect(InsightModel.query().delete).toHaveBeenCalled();
-      expect(InsightModel.query().whereIn).toHaveBeenCalledWith("id", [10]);
+      expect(InsightModel.query().whereIn).toHaveBeenCalledWith("id", [1]);
     });
 
     it("should return 404 if insight is missing for this user", async () => {
+      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce(
+        undefined,
+      );
       props = {
-        params: Promise.resolve({ uid: "asdf" }) as Promise<{
-          uid: string;
+        params: Promise.resolve({ id: "asdf" }) as Promise<{
+          id: string;
         }>,
       };
-      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce(
+      (InsightModel.query().findById as jest.Mock).mockResolvedValueOnce(
         undefined,
       );
 
@@ -673,14 +668,14 @@ describe("DELETE /api/insights/[uid]", () => {
       });
     });
 
-    it("should return 400 if uid is missing or invalid", async () => {
+    it("should return 400 if ID is missing or invalid", async () => {
       props.params = Promise.resolve({});
       const response = await DELETE(req, props);
       expect(response.status).toBe(400);
 
       const json = await response.json();
       expect(json).toEqual({
-        statusText: "A valid uid path parameter is required",
+        statusText: "A valid ID path parameter is required",
       });
     });
   });
@@ -691,8 +686,8 @@ describe("DELETE /api/insights/[uid]", () => {
 
     it("should return 401", async () => {
       props = {
-        params: Promise.resolve({ uid: "asdf" }) as Promise<{
-          uid: string;
+        params: Promise.resolve({ id: "asdf" }) as Promise<{
+          id: string;
         }>,
       };
       const response = await DELETE(req, props);

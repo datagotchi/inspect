@@ -1,21 +1,31 @@
 import React from "react";
 import { Metadata } from "next";
 import { headers } from "next/headers";
+import { NextRequest } from "next/server";
 
 import ClientSidePage from "./ClientSidePage";
-import { getLinkFromServer, getUserFromServer } from "../../OJS-SSR-functions";
+import { GET as getLinkFromServer } from "@/app/api/links/[uid]/route";
+import { GET as getUserFromServer } from "@/app/api/users/[id]/route";
 import { Link } from "../../types";
 import { getAuthUser } from "../../functions";
 
+// import { LargeNumberLike } from "crypto";
+
 interface PageProps {
-  params: Promise<{ uid: string }>;
+  params: Promise<{ id: number }>;
 }
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata | undefined> {
   const currentUrl = (await headers()).get("x-url");
-  const link = await getLinkFromServer((await params).uid);
+  const linkResponse = await getLinkFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({ id: String((await params).id) }),
+    },
+  );
+  const link = linkResponse.ok ? await linkResponse.json() : null;
   if (link) {
     return {
       openGraph: {
@@ -35,16 +45,36 @@ export async function generateMetadata({
 }
 
 const Linkpage = async ({ params }: PageProps): Promise<React.JSX.Element> => {
-  const link = await getLinkFromServer((await params).uid);
+  const linkResponse = await getLinkFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({ id: String((await params).id) }),
+    },
+  );
+  const link = linkResponse.ok ? await linkResponse.json() : null;
   const authUser = await getAuthUser(headers);
-  const currentUser = authUser ? await getUserFromServer(authUser.id!) : null;
-
-  if (link) {
-    return (
-      <ClientSidePage linkInput={link} currentUser={currentUser || undefined} />
+  if (authUser) {
+    const currentUserResponse = await getUserFromServer(
+      new NextRequest("http://localhost:3000"),
+      {
+        params: Promise.resolve({ id: String(authUser.id!) }),
+      },
     );
+
+    if (currentUserResponse.ok) {
+      const currentUser = await currentUserResponse.json();
+
+      if (link) {
+        return (
+          <ClientSidePage
+            linkInput={link}
+            currentUser={currentUser || undefined}
+          />
+        );
+      }
+    }
   }
-  return <div>No link with this UID</div>;
+  return <div>No link with this ID</div>;
 };
 
 export default Linkpage;

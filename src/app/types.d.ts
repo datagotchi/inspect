@@ -35,7 +35,6 @@ export type Indexable = {
 
 export type Fact = Indexable & {
   id?: number;
-  uid?: string;
   title?: string;
   parent_id?: number | null; // Direct parent reference
   user_id?: number;
@@ -170,8 +169,8 @@ export type Workflow = {
 
 export type WorkflowNodeLink = {
   id?: number;
-  child_id: number;
-  parent_id: number;
+  from_id: number;
+  to_id: number;
   workflow_id: number;
 
   parentNode?: WorkflowNode;
@@ -275,4 +274,19 @@ export type JsonLdWorkflowDocument = {
   created?: string;
   modified?: string;
   graph: (JsonLdWorkflowNode | JsonLdCausalLink)[];
+};
+
+export type ConceptNode = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  note?: string;
+};
+
+export type ConceptEdge = {
+  id: string;
+  from: string;
+  to: string;
+  relation?: string;
 };

@@ -102,13 +102,13 @@ const InsertLinkDialog = ({ html, setHtml }: Props) => {
       handleClose();
     } else if (chosenInsights.length > 0) {
       const newHtml = chosenInsights.reduce((html, insight) => {
-        return `${html}Insight: <a href="/insights/${insight.uid}" target="_blank">${insight.title}</a>`;
+        return `${html}Insight: <a href="/insights/${insight.id}" target="_blank">${insight.title}</a>`;
       }, "");
       setHtml(newHtml);
       handleClose();
     } else if (chosenLinks.length > 0) {
       const newHtml = chosenLinks.reduce((html, link) => {
-        return `${html}Link: <a href="/links/${link.uid}" target="_blank">${link.title}</a>`;
+        return `${html}Link: <a href="/links/${link.id}" target="_blank">${link.title}</a>`;
       }, "");
       setHtml(newHtml);
       handleClose();

@@ -1,68 +1,130 @@
-/**
- * @jest-environment node
- */
-import Linkpage, { generateMetadata } from "./page";
-import { getLinkFromServer, getUserFromServer } from "../../OJS-SSR-functions";
+/** @jest-environment node */
 
-jest.mock("../../OJS-SSR-functions");
-jest.mock("next/headers", () => ({
-  headers: jest.fn(() => ({
-    get: jest.fn((key) => {
-      if (key == "x-origin") return "http://localhost";
-      if (key == "x-url") return "http://localhost/test-url";
-      if (key == "x-authUser") return JSON.stringify({ id: "123" });
-    }),
-  })),
-  cookies: jest.fn(() => ({
-    get: jest.fn(() => ({ value: "test-token" })),
-  })),
-}));
+import { NextRequest } from "next/server";
+import { headers } from "next/headers";
+
+import Linkpage, { generateMetadata } from "./page";
+import { GET as getLinkFromServer } from "@/app/api/links/[uid]/route";
+import { GET as getUserFromServer } from "@/app/api/users/[id]/route";
+import { getAuthUser } from "../../functions";
+
+jest.mock("next/headers");
+jest.mock("@/app/api/links/[uid]/route");
+jest.mock("@/app/api/users/[id]/route");
+jest.mock("../../functions");
+jest.mock("./ClientSidePage");
 
 describe("Linkpage", () => {
+  const mockHeaders = {
+    get: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (headers as jest.Mock).mockResolvedValue(mockHeaders);
+  });
+
   it("returns the ClientSidePage after getting link and user data", async () => {
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
     const mockLink = {
       id: "link-id",
       title: "Test Link",
+      imageUrl: "http://test.com/image.jpg",
     };
-    mockGetLinkFromServer.mockResolvedValue(mockLink);
-    const mockGetUserFromServer = getUserFromServer as jest.Mock;
     const mockUser = {
-      id: "user-id",
+      id: "1",
       name: "Test User",
     };
-    mockGetUserFromServer.mockResolvedValue(mockUser);
 
-    const props = { params: Promise.resolve({ uid: "test-uid" }) };
-    const response = await Linkpage(props);
+    (getAuthUser as jest.Mock).mockResolvedValueOnce({ id: "1" });
+    (getLinkFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: jest.fn().mockResolvedValueOnce(mockLink),
+    });
+    (getUserFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: jest.fn().mockResolvedValueOnce(mockUser),
+    });
 
-    expect(response.props).toEqual({
+    const response = await Linkpage({
+      params: Promise.resolve({ id: 123 }),
+    });
+
+    expect(
+      (
+        response as unknown as {
+          props: { linkInput: unknown; currentUser: unknown };
+        }
+      ).props,
+    ).toEqual({
       linkInput: mockLink,
       currentUser: mockUser,
     });
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
-    expect(mockGetUserFromServer).toHaveBeenCalledWith("123");
+
+    expect(getLinkFromServer).toHaveBeenCalledTimes(1);
+    expect(getLinkFromServer).toHaveBeenCalledWith(expect.any(NextRequest), {
+      params: expect.any(Promise),
+    });
+    await expect(
+      (getLinkFromServer as jest.Mock).mock.calls[0][1].params,
+    ).resolves.toEqual({ id: "123" });
+
+    expect(getUserFromServer).toHaveBeenCalledTimes(1);
+    expect(getUserFromServer).toHaveBeenCalledWith(expect.any(NextRequest), {
+      params: expect.any(Promise),
+    });
+    await expect(
+      (getUserFromServer as jest.Mock).mock.calls[0][1].params,
+    ).resolves.toEqual({ id: "1" });
   });
 
   it("renders no summary message when link is not found", async () => {
-    (getLinkFromServer as jest.Mock).mockResolvedValue(null);
+    (getLinkFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: jest.fn().mockResolvedValueOnce(null),
+    });
+    (getAuthUser as jest.Mock).mockResolvedValueOnce(null);
 
-    const props = { params: Promise.resolve({ uid: "test-uid" }) };
-    const response = await Linkpage(props);
+    const response = await Linkpage({
+      params: Promise.resolve({ id: 123 }),
+    });
 
-    expect(response.props.children).toEqual("No link with this UID");
+    expect(
+      (response as unknown as { props: { children: string } }).props,
+    ).toEqual({
+      children: "No link with this ID",
+    });
+
+    expect(getLinkFromServer).toHaveBeenCalledWith(expect.any(NextRequest), {
+      params: expect.any(Promise),
+    });
   });
 });
 
 describe("generateMetadata", () => {
-  it("generates metadata for link", async () => {
-    const link = { title: "Test Link", imageUrl: "http://test.com/image.jpg" };
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
-    mockGetLinkFromServer.mockResolvedValue(link);
+  const mockHeaders = {
+    get: jest.fn(),
+  };
 
-    const params = { uid: "test-uid" };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (headers as jest.Mock).mockResolvedValue(mockHeaders);
+  });
+
+  it("generates metadata for link", async () => {
+    const mockLink = {
+      id: "link-id",
+      title: "Test Link",
+      imageUrl: "http://test.com/image.jpg",
+    };
+
+    mockHeaders.get.mockReturnValueOnce("http://localhost/test-url");
+    (getLinkFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: jest.fn().mockResolvedValueOnce(mockLink),
+    });
+
     const metadata = await generateMetadata({
-      params: Promise.resolve(params),
+      params: Promise.resolve({ id: 123 }),
     });
 
     expect(metadata).toEqual({
@@ -78,19 +140,19 @@ describe("generateMetadata", () => {
         creator: "@bobstark",
       },
     });
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
   });
 
   it("returns undefined metadata when link is not found", async () => {
-    const mockGetLinkFromServer = getLinkFromServer as jest.Mock;
-    mockGetLinkFromServer.mockResolvedValue(null);
+    mockHeaders.get.mockReturnValueOnce(null);
+    (getLinkFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: jest.fn().mockResolvedValueOnce(null),
+    });
 
-    const params = { uid: "test-uid" };
     const metadata = await generateMetadata({
-      params: Promise.resolve(params),
+      params: Promise.resolve({ id: 123 }),
     });
 
     expect(metadata).toBeUndefined();
-    expect(mockGetLinkFromServer).toHaveBeenCalledWith("test-uid");
   });
 });

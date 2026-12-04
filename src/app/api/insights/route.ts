@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "../postgres";
+import "@/app/api/postgres";
 import { Insight, InsightEvidence } from "../../types";
 import { getAuthUser } from "../../functions";
 import { InsightModel } from "../models/insights";
@@ -80,7 +80,6 @@ export async function POST(
   req: PostInsightsRouteRequest,
 ): Promise<PostInsightsRouteResponse> {
   try {
-    const uid = Date.now().toString(36);
     const authUser = await getAuthUser(headers);
 
     if (!authUser?.id) {
@@ -103,7 +102,6 @@ export async function POST(
     // First create the insight without evidence
     const insertData: Partial<InsightModel> = {
       user_id: authUser.id,
-      uid,
       title,
     };
     if (description !== undefined) {

@@ -1,5 +1,5 @@
 import { Model, QueryBuilder } from "objection";
-import "../postgres";
+import "@/app/api/postgres";
 import { PostgresBaseModel } from "./postgres_models";
 import {
   User,
@@ -187,8 +187,8 @@ export class WorkflowNodeLinkOJSModel
   static tableName = "workflow_node_links";
 
   id?: number;
-  parent_id!: number;
-  child_id!: number;
+  from_id!: number;
+  to_id!: number;
   created_at?: string;
   workflow_id!: number;
 

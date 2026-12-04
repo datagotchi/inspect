@@ -65,7 +65,7 @@ export const addCitationsToInsight = async (
     (evidence: Record<string, unknown>) => ({
       ...evidence,
       title: (evidence.summary as Record<string, unknown>)?.title || "Untitled",
-      uid: (evidence.summary as Record<string, unknown>)?.uid,
+      id: (evidence.summary as Record<string, unknown>)?.id,
       updated_at: (evidence.summary as Record<string, unknown>)?.updated_at,
       logo_uri: (
         (evidence.summary as Record<string, unknown>)?.source as Record<

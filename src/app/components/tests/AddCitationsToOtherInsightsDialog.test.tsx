@@ -5,14 +5,13 @@ import "@testing-library/jest-dom";
 
 import { Insight, InsightEvidence } from "../../types";
 
-import { ADD_CITATIONS_TO_OTHER_INSIGHTS_DIALOG_ID } from "../../insights/[uid]/ClientSidePage";
+import { ADD_CITATIONS_TO_OTHER_INSIGHTS_DIALOG_ID } from "../../insights/[id]/ClientSidePage";
 import AddCitationsToOtherInsightsDialog from "../AddCitationsToOtherInsightsDialog";
 
 const mockPotentialInsights = [
   {
     id: 1,
     title: "Insight 1",
-    uid: "1",
     evidence: [],
     reactions: [],
     comments: [],
@@ -20,7 +19,6 @@ const mockPotentialInsights = [
   {
     id: 2,
     title: "Insight 2",
-    uid: "2",
     evidence: [],
     reactions: [],
     comments: [],
@@ -130,7 +128,6 @@ describe("AddCitationsToOtherInsightsDialog", () => {
       {
         id: 1,
         title: "Insight 1",
-        uid: "1",
         evidence: [{ summary_id: 1, title: "Link 1" }],
         comments: [],
         reactions: [],
@@ -138,7 +135,6 @@ describe("AddCitationsToOtherInsightsDialog", () => {
       {
         id: 2,
         title: "Insight 2",
-        uid: "2",
         evidence: [],
         comments: [],
         reactions: [],

@@ -7,6 +7,9 @@ import Link from "next/link";
 import { Insight, User } from "../../types";
 import RadialNetwork from "../../components/RadialNetwork";
 import CurrentUserContext from "../../contexts/CurrentUserContext";
+import { GridSnap } from "../../components/canvas/GridSnap";
+import { GridLockToggle } from "../../components/canvas/GridLockToggle";
+import { MultiSelect } from "../../components/canvas/MultiSelect";
 
 interface InsightDetailPageProps {
   insight: Insight | undefined | null;
@@ -22,21 +25,28 @@ const ClientSidePage = ({
   insight,
   currentUser,
 }: InsightDetailPageProps): React.JSX.Element => {
+  const { gridSize, snapEnabled, setSnapEnabled, snap, gridStyle } = GridSnap({
+    initialSnapEnabled: true,
+  });
+
+  const { selectedIds, activeId, isSelected, clearSelection, toggleSelection } =
+    MultiSelect<number>();
+
   // Scoped neighborhood graph: center node + direct parents + direct children
   const localGraphData = useMemo(() => {
     if (!insight) return [];
 
-    const map = new Map<string, Insight>();
+    const map = new Map<number, Insight>();
 
-    if (insight.uid) {
-      map.set(insight.uid, insight);
+    if (insight.id) {
+      map.set(insight.id, insight);
     }
 
     if (insight.children && insight.children.length > 0) {
       for (const link of insight.children) {
         const child = link.childInsight;
-        if (child && child.uid && !map.has(child.uid)) {
-          map.set(child.uid, child);
+        if (child && child.id && !map.has(child.id)) {
+          map.set(child.id, child);
         }
       }
     }
@@ -44,8 +54,8 @@ const ClientSidePage = ({
     if (insight.parents && insight.parents.length > 0) {
       for (const link of insight.parents) {
         const parent = link.parentInsight;
-        if (parent && parent.uid && !map.has(parent.uid)) {
-          map.set(parent.uid, parent);
+        if (parent && parent.id && !map.has(parent.id)) {
+          map.set(parent.id, parent);
         }
       }
     }
@@ -86,6 +96,21 @@ const ClientSidePage = ({
             <Link href="/insights" className={styles.backButton}>
               ← Back to Insights
             </Link>
+            {selectedIds.length > 0 && (
+              <div className="flex items-center gap-2 text-xs">
+                <span>
+                  {selectedIds.length} selected
+                  {activeId !== null ? ` (active: #${activeId})` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="rounded border px-2 py-0.5 text-xs"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
           </nav>
 
           <header className={styles.insightHeader}>
@@ -111,13 +136,27 @@ const ClientSidePage = ({
             aria-label="Insight Mind Map"
           >
             <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>Relational Topology</h2>
-              <p className={styles.sectionSubtitle}>
-                Direct parent and child mind-map connections for this insight
-              </p>
+              <div>
+                <h2 className={styles.sectionTitle}>Relational Topology</h2>
+                <p className={styles.sectionSubtitle}>
+                  Direct parent and child mind-map connections for this insight
+                </p>
+              </div>
+              <GridLockToggle checked={snapEnabled} onChange={setSnapEnabled} />
             </div>
-            <div className={styles.canvasWrapper}>
-              <RadialNetwork data={localGraphData} crossLinks={[]} />
+            <div
+              style={snapEnabled ? gridStyle : undefined}
+              className={styles.canvasWrapper}
+            >
+              <RadialNetwork
+                data={localGraphData}
+                crossLinks={[]}
+                snapEnabled={snapEnabled}
+                gridSize={gridSize}
+                snapCoordinate={snap}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelection}
+              />
             </div>
           </section>
 
@@ -136,13 +175,20 @@ const ClientSidePage = ({
                   {insight.parents.map((link) => {
                     const parent = link.parentInsight;
                     if (!parent) return null;
+                    const checked = isSelected(parent.id!);
                     return (
                       <li
-                        key={link.id || parent.uid}
+                        key={link.id || parent.id}
                         className={styles.linkItem}
                       >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelection(parent.id!)}
+                          aria-label={`Select ${parent.title || "Untitled Parent"}`}
+                        />
                         <Link
-                          href={`/insights/${parent.uid}`}
+                          href={`/insights/${parent.id}`}
                           className={styles.nodeLink}
                         >
                           {parent.title || "Untitled Parent"}
@@ -165,13 +211,17 @@ const ClientSidePage = ({
                   {insight.children.map((link) => {
                     const child = link.childInsight;
                     if (!child) return null;
+                    const checked = isSelected(child.id!);
                     return (
-                      <li
-                        key={link.id || child.uid}
-                        className={styles.linkItem}
-                      >
+                      <li key={link.id || child.id} className={styles.linkItem}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelection(child.id!)}
+                          aria-label={`Select ${child.title || "Untitled Child"}`}
+                        />
                         <Link
-                          href={`/insights/${child.uid}`}
+                          href={`/insights/${child.id}`}
                           className={styles.nodeLink}
                         >
                           {child.title || "Untitled Child"}
@@ -191,22 +241,33 @@ const ClientSidePage = ({
                 <p className={styles.emptyText}>No citations added yet.</p>
               ) : (
                 <ul className={styles.evidenceList}>
-                  {insight.evidence.map((item, idx) => (
-                    <li key={item.id || idx} className={styles.evidenceItem}>
-                      {item.summary?.url ? (
-                        <a
-                          href={item.summary.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={styles.externalLink}
-                        >
-                          {item.summary.title || item.summary.url}
-                        </a>
-                      ) : (
-                        <span>Citation #{item.id || idx + 1}</span>
-                      )}
-                    </li>
-                  ))}
+                  {insight.evidence.map((item, idx) => {
+                    const evidenceId =
+                      typeof item.id === "number" ? item.id : idx;
+                    const checked = isSelected(evidenceId);
+                    return (
+                      <li key={item.id || idx} className={styles.evidenceItem}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelection(evidenceId)}
+                          aria-label={`Select citation ${item.summary?.title || evidenceId}`}
+                        />
+                        {item.summary?.url ? (
+                          <a
+                            href={item.summary.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.externalLink}
+                          >
+                            {item.summary.title || item.summary.url}
+                          </a>
+                        ) : (
+                          <span>Citation #{item.id || idx + 1}</span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
