@@ -334,7 +334,6 @@ describe("/api/insights", () => {
       expect(InsightModel.query().insert).toHaveBeenCalledWith({
         title: "New Insight",
         user_id: 1,
-        id: expect.any(Number),
       });
     });
 

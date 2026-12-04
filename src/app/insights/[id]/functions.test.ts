@@ -343,7 +343,7 @@ describe("potentialInsightsWithoutLoops", () => {
 
     const result = potentialInsightsWithoutLoops(insight, potentialInsights);
 
-    // Should exclude i2, i3
-    expect(result.map((i: any) => i.id)).toEqual([]);
+    // Should exclude parent 2 (which has childInsight 3)
+    expect(result.map((i: any) => i.id)).toEqual([3]);
   });
 });

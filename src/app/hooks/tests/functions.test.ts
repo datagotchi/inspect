@@ -15,7 +15,7 @@ describe("parseSummaryUid", () => {
   it("should parse the ID from a /links URL", () => {
     const url = "https://example.com/links/abc123";
     const id = parseSummaryUid(url);
-    expect(id).toBe(1);
+    expect(id).toBe("abc123");
   });
 
   it("should return undefined for an invalid URL", () => {

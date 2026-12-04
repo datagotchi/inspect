@@ -79,7 +79,7 @@ export function EditLinkModal({
             Link Configuration #{link.id}
           </h3>
           <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-            Parent Node ({link.parent_id}) → Child Node ({link.child_id})
+            Parent Node ({link.from_id}) → Child Node ({link.to_id})
           </p>
         </div>
 

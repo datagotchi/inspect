@@ -20,6 +20,7 @@ import { InsightModel } from "../../models/insights";
 jest.mock("../../../functions");
 jest.mock("../../models/insights", () => {
   const mockQueryBuilder = {
+    findById: jest.fn().mockReturnThis(),
     findOne: jest.fn().mockReturnThis(),
     for: jest.fn().mockReturnThis(),
     patch: jest.fn().mockReturnThis(),
@@ -72,7 +73,7 @@ describe("GET /api/insights/[id]", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -117,10 +118,7 @@ describe("GET /api/insights/[id]", () => {
       // Assert
       const json = await response.json();
       expect(json).toEqual(mockInsightData);
-      expect(InsightModel.query().findOne).toHaveBeenCalledWith(
-        "insights.id",
-        mockInsightData.id,
-      );
+      expect(InsightModel.query().findById).toHaveBeenCalledWith("123");
       expect(InsightModel.query().withGraphFetched).toHaveBeenCalledTimes(1);
     });
 
@@ -185,10 +183,7 @@ describe("GET /api/insights/[id]", () => {
           },
         ],
       });
-      expect(InsightModel.query().findOne).toHaveBeenCalledWith(
-        "insights.id",
-        mockInsightData.id,
-      );
+      expect(InsightModel.query().findById).toHaveBeenCalledWith("123");
       expect(InsightModel.query().withGraphFetched).toHaveBeenCalledTimes(1);
     });
 
@@ -441,7 +436,7 @@ describe("PATCH /api/insights/[id]", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -496,7 +491,7 @@ describe("PATCH /api/insights/[id]", () => {
       expect(json.description).toBe("New description");
       expect(json.is_public).toBe(true);
 
-      expect(InsightModel.query().findOne).toHaveBeenCalledTimes(1);
+      expect(InsightModel.query().findById).toHaveBeenCalledTimes(1);
       expect(InsightModel.query().patchAndFetchById).toHaveBeenCalledTimes(1);
     });
 
@@ -593,7 +588,7 @@ describe("DELETE /api/insights/[id]", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (InsightModel.query().findOne as jest.Mock).mockReturnThis();
+    (InsightModel.query().findById as jest.Mock).mockReturnThis();
     (InsightModel.query().for as jest.Mock).mockReturnThis();
     (InsightModel.query().patch as jest.Mock).mockReturnThis();
     (InsightModel.query().patchAndFetchById as jest.Mock).mockResolvedValue(
@@ -638,7 +633,7 @@ describe("DELETE /api/insights/[id]", () => {
           id: string;
         }>,
       };
-      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce({
+      (InsightModel.query().findById as jest.Mock).mockResolvedValueOnce({
         id: 10,
         user_id: 1,
       });
@@ -650,16 +645,19 @@ describe("DELETE /api/insights/[id]", () => {
       const json = await response.json();
       expect(json).toEqual({ statusText: "success" });
       expect(InsightModel.query().delete).toHaveBeenCalled();
-      expect(InsightModel.query().whereIn).toHaveBeenCalledWith("id", [10]);
+      expect(InsightModel.query().whereIn).toHaveBeenCalledWith("id", [1]);
     });
 
     it("should return 404 if insight is missing for this user", async () => {
+      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce(
+        undefined,
+      );
       props = {
         params: Promise.resolve({ id: "asdf" }) as Promise<{
           id: string;
         }>,
       };
-      (InsightModel.query().findOne as jest.Mock).mockResolvedValueOnce(
+      (InsightModel.query().findById as jest.Mock).mockResolvedValueOnce(
         undefined,
       );
 

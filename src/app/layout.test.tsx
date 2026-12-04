@@ -9,7 +9,7 @@ import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
 import Dashboard from "./layout";
 
 jest.mock("next/headers");
-jest.mock("./OJS-SSR-functions");
+jest.mock("@/app/api/users/[id]/route");
 
 describe("Dashboard", () => {
   beforeEach(() => {

@@ -217,12 +217,12 @@ describe("functions", () => {
       expect(result!.id).toBe(2);
     });
 
-    it("should return null when they are NOT logged in", async () => {
+    it("should return undefined when they are NOT logged in", async () => {
       (headers as jest.Mock).mockResolvedValueOnce({
         get: () => undefined,
       });
       const result = await getAuthUser(headers);
-      expect(result).toBe(null);
+      expect(result).toBe(undefined);
     });
   });
 

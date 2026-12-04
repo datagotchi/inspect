@@ -66,7 +66,10 @@ describe("SelectedCitationsAPI", () => {
 
     expect(global.fetch).toHaveBeenCalledWith("/api/evidence", {
       body: JSON.stringify({
-        evidence: [{ summary_id: 1 }, { summary_id: 2 }],
+        evidence: [
+          { summary_id: 1, insight_id: 1 },
+          { summary_id: 2, insight_id: 1 },
+        ],
       }),
       headers: {
         "Content-Type": "application/json",

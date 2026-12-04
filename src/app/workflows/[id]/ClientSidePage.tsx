@@ -64,7 +64,7 @@ export default function ClientSidePage({ workflow: initialWorkflow }: Props) {
           ...workflow,
           nodes: (workflow.nodes || []).filter((n) => n.id !== nodeId),
           links: (workflow.links || []).filter(
-            (l) => l.parent_id !== nodeId && l.child_id !== nodeId,
+            (l) => l.from_id !== nodeId && l.to_id !== nodeId,
           ),
         });
         router.refresh();
@@ -74,11 +74,11 @@ export default function ClientSidePage({ workflow: initialWorkflow }: Props) {
   );
 
   const handleLinkNodes = useCallback(
-    async (parent_id: number, child_id: number) => {
+    async (from_id: number, to_id: number) => {
       if (!workflow) return;
       const link = await createWorkflowLink(
         workflow.id,
-        { parent_id, child_id },
+        { from_id, to_id },
         token,
       );
       if (link) {

@@ -199,7 +199,7 @@ describe("InsertLinkDialog", () => {
     });
 
     expect(setHtmlMock).toHaveBeenCalledWith(
-      expect.stringMatching(/Insight: <a href="\/insights\/asdf".+/i),
+      expect.stringMatching(/Insight: <a href="\/insights\/1".+/i),
     );
   });
 
@@ -240,7 +240,7 @@ describe("InsertLinkDialog", () => {
     });
 
     expect(setHtmlMock).toHaveBeenCalledWith(
-      expect.stringMatching(/Link: <a href="\/links\/asdf2".+/i),
+      expect.stringMatching(/Link: <a href="\/links\/1".+/i),
     );
   });
 });

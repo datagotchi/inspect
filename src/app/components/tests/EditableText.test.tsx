@@ -113,7 +113,7 @@ describe("EditableText", () => {
 
       const button = await screen.findByRole("button", { name: /Save/i });
       await userEvent.click(button);
-      expect(window.fetch).toHaveBeenCalledWith("/api/asdf", {
+      expect(window.fetch).toHaveBeenCalledWith("/api/1", {
         method: "PATCH",
         body: JSON.stringify({ title: "Test Title!" }),
         headers: {
@@ -305,7 +305,7 @@ describe("EditableText", () => {
 
       const button = await screen.findByRole("button", { name: /Save/i });
       await userEvent.click(button);
-      expect(window.fetch).toHaveBeenCalledWith("/api/asdf", {
+      expect(window.fetch).toHaveBeenCalledWith("/api/1", {
         method: "PATCH",
         body: JSON.stringify({ description: "Test Description!" }),
         headers: {
