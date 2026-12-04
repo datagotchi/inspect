@@ -188,9 +188,11 @@ export const getDisabledInsightIds = (
 
 export const getAuthUser = async (
   headers: () => Promise<ReadonlyHeaders>,
-): Promise<User | null> => {
+): Promise<User | undefined> => {
   const authUserString = (await headers()).get("x-authUser");
-  return authUserString ? (JSON.parse(authUserString) as User) : null;
+  if (authUserString) {
+    return JSON.parse(authUserString) as User;
+  }
 };
 
 export const getColumnName = (
@@ -482,4 +484,13 @@ export function deserializeJsonLdToWorkflow(
   }
 
   return { nodes, links };
+}
+
+export function hasValidAuth(user?: User, requireToken = false) {
+  const checks = [
+    Boolean(user),
+    Boolean(user?.id),
+    !requireToken || Boolean(user?.token),
+  ];
+  return checks.every(Boolean);
 }

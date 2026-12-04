@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 
 import "@/app/api/postgres";
 import { Workflow } from "@/app/types";
-import { getAuthUser } from "@/app/functions";
+import { getAuthUser, hasValidAuth } from "@/app/functions";
 import { WorkflowOJSModel } from "../models/workflows";
 
 export type GetWorkflowsRouteResponse = NextResponse<
@@ -15,7 +15,7 @@ export async function GET(
 ): Promise<GetWorkflowsRouteResponse> {
   const authUser = await getAuthUser(headers);
 
-  if (!authUser) {
+  if (!authUser || !hasValidAuth(authUser, true)) {
     return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
   }
 
@@ -24,7 +24,7 @@ export async function GET(
 
   // Fetch workflows paginated, eager-loading ONLY the user info (no nodes)
   const workflows = (await WorkflowOJSModel.query()
-    .where("workflows.user_id", authUser.id!)
+    .where("workflows.user_id", authUser!.id!)
     .withGraphFetched("user")
     .orderBy("created_at", "desc")
     .offset(offset)

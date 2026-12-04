@@ -21,7 +21,7 @@ const WorkflowsPage = async (): Promise<React.JSX.Element> => {
 
   // 2. Fetch full user & user workflows in parallel directly on the server
   const [getUserResponse, workflows] = await Promise.all([
-    GETUserFromServer(new NextRequest(""), {
+    GETUserFromServer(new NextRequest("http://localhost:3000"), {
       params: Promise.resolve({ id: String(authUser.id) }),
     }),
     getWorkflows({ userId: authUser.id, offset: 0, limit: 20 }),

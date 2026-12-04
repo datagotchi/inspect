@@ -14,9 +14,12 @@ const InsightsPage = async (): Promise<React.JSX.Element> => {
 
   const authUser = await getAuthUser(headers);
   if (authUser) {
-    const response = await GETUserFromServer(new NextRequest(""), {
-      params: Promise.resolve({ id: String(authUser.id!) }),
-    });
+    const response = await GETUserFromServer(
+      new NextRequest("http://localhost:3000"),
+      {
+        params: Promise.resolve({ id: String(authUser.id!) }),
+      },
+    );
     if (response.ok) {
       const currentUser = await response.json();
 

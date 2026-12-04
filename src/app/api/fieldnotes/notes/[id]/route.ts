@@ -96,7 +96,7 @@ export async function PATCH(
     const noteId = parseInt(id, 10);
     const changes = await req.json();
 
-    // 1. Filter allowed note field updates (text only; updated_at is handled automatically by $beforeUpdate hook)
+    // 1. Filter allowed note field updates
     const allowedUpdates: { text?: string } = {};
     if (changes.text !== undefined) allowedUpdates.text = changes.text;
 

@@ -169,8 +169,8 @@ export type Workflow = {
 
 export type WorkflowNodeLink = {
   id?: number;
-  child_id: number;
-  parent_id: number;
+  from_id: number;
+  to_id: number;
   workflow_id: number;
 
   parentNode?: WorkflowNode;

@@ -20,11 +20,14 @@ export async function generateMetadata({
 }): Promise<Metadata | undefined> {
   const currentUrl = (await headers()).get("x-url");
   const id = (await params).id;
-  const response = await GETInsightFromServer(new NextRequest(""), {
-    params: Promise.resolve({
-      id: String(id),
-    }),
-  });
+  const response = await GETInsightFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({
+        id: String(id),
+      }),
+    },
+  );
   const insight = await response.json();
   if (insight) {
     return {
@@ -59,18 +62,24 @@ const InsightPage = async ({
   params: Promise<{ id: number }>;
 }): Promise<React.JSX.Element> => {
   const id = (await params).id;
-  const response = await GETInsightFromServer(new NextRequest(""), {
-    params: Promise.resolve({
-      id: String(id),
-    }),
-  });
+  const response = await GETInsightFromServer(
+    new NextRequest("http://localhost:3000"),
+    {
+      params: Promise.resolve({
+        id: String(id),
+      }),
+    },
+  );
   const insight = await response.json();
   if (insight) {
     const authUser = await getAuthUser(headers);
     if (authUser) {
-      const response = await GETUserFromServer(new NextRequest(""), {
-        params: Promise.resolve({ id: String(authUser.id!) }),
-      });
+      const response = await GETUserFromServer(
+        new NextRequest("http://localhost:3000"),
+        {
+          params: Promise.resolve({ id: String(authUser.id!) }),
+        },
+      );
       const currentUser = await response.json();
 
       return (

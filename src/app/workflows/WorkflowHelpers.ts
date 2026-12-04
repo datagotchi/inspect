@@ -128,7 +128,7 @@ export function processWorkflowLayout({
 
   // Find root nodes (nodes with no incoming links)
   const childSet = new Set<number>();
-  links.forEach((l) => childSet.add(l.child_id));
+  links.forEach((l) => childSet.add(l.to_id));
 
   const rootCandidates = nodes.filter((n) => !childSet.has(n.id!));
 
@@ -145,8 +145,8 @@ export function processWorkflowLayout({
 
   const rootHierarchy = d3.hierarchy<WorkflowNode>(virtualRoot, (d: any) => {
     if (d.id === -1) return d.children;
-    const outgoing = links.filter((l) => l.parent_id === d.id);
-    return outgoing.map((l) => realNodesMap.get(l.child_id)).filter(Boolean);
+    const outgoing = links.filter((l) => l.from_id === d.id);
+    return outgoing.map((l) => realNodesMap.get(l.to_id)).filter(Boolean);
   });
 
   if (isGtm) {
@@ -197,8 +197,8 @@ export function processWorkflowLayout({
 
   const primaryLinks: LinkData[] = links.map((l) => ({
     id: l.id,
-    sourceId: l.parent_id,
-    targetId: l.child_id,
+    sourceId: l.from_id,
+    targetId: l.to_id,
     rawLink: l,
   }));
 
