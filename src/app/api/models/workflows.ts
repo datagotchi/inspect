@@ -1,14 +1,16 @@
 import { Model, QueryBuilder } from "objection";
+
 import "@/api/postgres";
 import { PostgresBaseModel } from "./postgres_models";
+import { NodeTypeOJSModel } from "./node_types";
 import {
+  NodeType,
   User,
   Workflow,
   WorkflowLinkMetadataItem,
   WorkflowNode,
   WorkflowNodeLink,
   WorkflowNodeMetadataItem,
-  WorkflowNodeType,
 } from "@/types";
 import { UserLibSqlModel } from "./users";
 
@@ -86,11 +88,11 @@ export class WorkflowNodeOJSModel
   created_at?: string;
   updated_at?: string;
   label?: string;
-  type?: string;
+  type?: number;
 
   // Hydrated Relations
   workflow?: Workflow;
-  nodeType?: WorkflowNodeType;
+  nodeType?: NodeType;
   parents?: WorkflowNodeLink[];
   children?: WorkflowNodeLink[];
   metadata?: WorkflowNodeMetadataItem[];
@@ -118,10 +120,10 @@ export class WorkflowNodeOJSModel
       },
       nodeType: {
         relation: Model.BelongsToOneRelation,
-        modelClass: WorkflowNodeTypeOJSModel,
+        modelClass: NodeTypeOJSModel,
         join: {
           from: "workflow_nodes.type",
-          to: "workflow_node_types.id",
+          to: "node_types.id",
         },
       },
       parents: {
@@ -152,34 +154,6 @@ export class WorkflowNodeOJSModel
   }
 }
 
-export class WorkflowNodeTypeOJSModel
-  extends PostgresBaseModel
-  implements WorkflowNodeType
-{
-  static tableName = "workflow_node_types";
-
-  id!: number;
-  name!: string;
-  icon!: string;
-  bg_color!: string;
-  border_color!: string;
-  text_color!: string;
-  category!: string;
-
-  static jsonSchema = {
-    type: "object",
-    required: ["name", "icon"],
-    properties: {
-      id: { type: "integer" },
-      name: { type: "string" },
-      icon: { type: "string" },
-      bg_color: { type: "string" },
-      border_color: { type: "string" },
-      text_color: { type: "string" },
-    },
-  };
-}
-
 export class WorkflowNodeLinkOJSModel
   extends PostgresBaseModel
   implements WorkflowNodeLink
@@ -195,7 +169,7 @@ export class WorkflowNodeLinkOJSModel
   parentNode?: WorkflowNode;
   childNode?: WorkflowNode;
   workflow?: Workflow | undefined;
-  metadata?: WorkflowLinkMetadataItem[]; // 👈 Hydrated relation
+  metadata?: WorkflowLinkMetadataItem[];
 
   static jsonSchema = {
     type: "object",
@@ -225,7 +199,6 @@ export class WorkflowNodeLinkOJSModel
           to: "workflow_nodes.id",
         },
       },
-      // 👈 Link metadata relation
       metadata: {
         relation: Model.HasManyRelation,
         modelClass: WorkflowLinkMetadataOJSModel,
@@ -250,7 +223,7 @@ export class WorkflowNodeMetadataOJSModel
   fieldname!: string;
   value!: string;
 
-  static jsonSchem = {
+  static jsonSchema = {
     type: "object",
     required: ["node_id", "fieldname", "value"],
     properties: {

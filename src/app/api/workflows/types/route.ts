@@ -3,10 +3,10 @@ import { headers } from "next/headers";
 
 import "@/api/postgres";
 import { getAuthUser } from "@/functions";
-import { WorkflowNodeTypeOJSModel } from "../../models/workflows";
+import { NodeTypeOJSModel } from "../../models/node_types";
 
 export type GetWorkflowNodeTypesRouteResponse = NextResponse<
-  WorkflowNodeTypeOJSModel[] | { statusText: string }
+  NodeTypeOJSModel[] | { statusText: string }
 >;
 
 export async function GET(): Promise<GetWorkflowNodeTypesRouteResponse> {
@@ -16,7 +16,7 @@ export async function GET(): Promise<GetWorkflowNodeTypesRouteResponse> {
     return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
   }
 
-  const types = await WorkflowNodeTypeOJSModel.query().orderBy("id", "asc");
+  const types = await NodeTypeOJSModel.query().orderBy("id", "asc");
 
   return NextResponse.json(types);
 }

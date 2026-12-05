@@ -531,7 +531,7 @@ describe("PATCH /api/insights/[id]", () => {
 
       const json = await response.json();
       expect(json).toEqual({
-        statusText: "title, description, or is_public is required",
+        statusText: "title, description, type, or is_public is required",
       });
     });
 

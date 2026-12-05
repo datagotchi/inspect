@@ -11,7 +11,7 @@ import { User, Workflow } from "../types";
 import CurrentUserContext from "../contexts/CurrentUserContext";
 import { createWorkflow, deleteWorkflow } from "./WorkflowsAPI";
 import useUser from "../hooks/useUser";
-import { CreateModal } from "../components/CreateModal";
+import { OptionModal } from "../components/OptionModal";
 
 const CATEGORY_OPTIONS = [
   { value: "gtm", label: "Product Funnel / GTM" },
@@ -161,7 +161,7 @@ const ClientSidePage = ({
       </div>
 
       {/* REUSABLE CREATE WORKFLOW MODAL */}
-      <CreateModal
+      <OptionModal
         isOpen={isModalOpen}
         title="Create New Workflow"
         inputLabel="Workflow Name"

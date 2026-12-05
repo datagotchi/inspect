@@ -10,9 +10,9 @@ import {
   FormLabel,
   FormInput,
   ModalButton,
-} from "../components/Modal";
+} from "./Modal";
 
-const CreateInsightDialog = ({
+const InsightModal = ({
   isOpen,
   onClose,
   onCreate,
@@ -116,4 +116,4 @@ const CreateInsightDialog = ({
   );
 };
 
-export default CreateInsightDialog;
+export default InsightModal;

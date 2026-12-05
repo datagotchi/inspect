@@ -10,7 +10,7 @@ import useUser from "../hooks/useUser";
 import SaveLinkDialog, {
   ServerFunctionInputSchemaForSavedLinks,
 } from "../components/SaveLinkDialog";
-import CreateInsightDialog from "../components/CreateInsightDialog";
+import InsightModal from "../components/InsightModal";
 import FloatingActionMenu from "../components/FloatingActionMenu";
 import CurrentUserContext from "../contexts/CurrentUserContext";
 import { createLink } from "../hooks/functions";
@@ -267,7 +267,7 @@ const ClientSidePage = ({
             />
           )}
 
-          <CreateInsightDialog
+          <InsightModal
             isOpen={isCreateDialogOpen}
             onClose={() => setIsCreateDialogOpen(false)}
             onCreate={handleCreateInsight}

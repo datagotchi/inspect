@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import "@/api/postgres";
 import { InsightModel } from "../../models/insights";
 import { InsightLinkModel } from "../../models/insight_links";
+import { NodeTypeOJSModel } from "../../models/node_types";
 import { Insight, InsightEvidence } from "../../../types";
 import { getAuthUser } from "../../../functions";
 
@@ -89,6 +90,7 @@ export interface PatchReq extends NextRequest {
   json: () => Promise<{
     title?: string;
     description?: string;
+    type?: number | null;
     is_public?: boolean;
     isPublic?: boolean;
     evidence?: Pick<InsightEvidence, "summary_id">[];
@@ -131,6 +133,11 @@ export async function PATCH(
   const body = await req.json();
   const hasTitle = typeof body.title === "string";
   const hasDescription = typeof body.description === "string";
+  const hasType =
+    Object.prototype.hasOwnProperty.call(body, "type") &&
+    (typeof body.type === "number" ||
+      body.type === null ||
+      body.type === undefined);
   const isPublicValue =
     typeof body.is_public === "boolean"
       ? body.is_public
@@ -139,10 +146,10 @@ export async function PATCH(
         : undefined;
   const hasIsPublic = typeof isPublicValue === "boolean";
 
-  if (!hasTitle && !hasDescription && !hasIsPublic) {
+  if (!hasTitle && !hasDescription && !hasType && !hasIsPublic) {
     return NextResponse.json(
       {
-        statusText: "title, description, or is_public is required",
+        statusText: "title, description, type, or is_public is required",
       },
       { status: 400 },
     );
@@ -155,6 +162,27 @@ export async function PATCH(
       },
       { status: 400 },
     );
+  }
+
+  if (hasType && typeof body.type === "number") {
+    if (!Number.isInteger(body.type) || body.type <= 0) {
+      return NextResponse.json(
+        {
+          statusText: "type must be a valid positive integer node type ID",
+        },
+        { status: 400 },
+      );
+    }
+
+    const existingType = await NodeTypeOJSModel.query().findById(body.type);
+    if (!existingType) {
+      return NextResponse.json(
+        {
+          statusText: "Referenced node type does not exist",
+        },
+        { status: 400 },
+      );
+    }
   }
 
   try {
@@ -180,14 +208,18 @@ export async function PATCH(
     if (hasDescription) {
       insightUpdateData.description = body.description;
     }
+    if (hasType) {
+      insightUpdateData.type =
+        typeof body.type === "number" ? body.type : undefined;
+    }
     if (hasIsPublic) {
       insightUpdateData.is_public = isPublicValue;
     }
 
-    const updated = await InsightModel.query().patchAndFetchById(
+    const updated = (await InsightModel.query().patchAndFetchById(
       insight.id,
       insightUpdateData,
-    );
+    )) as Insight;
 
     return NextResponse.json(updated);
   } catch (error) {

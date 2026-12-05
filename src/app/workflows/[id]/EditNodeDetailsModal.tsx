@@ -6,11 +6,12 @@ import {
   saveNodeMetadata,
   updateWorkflowNode,
 } from "@/workflows/WorkflowsAPI";
-import { WorkflowNode, WorkflowNodeMetadataItem } from "@/types";
+import { NodeType, WorkflowNode, WorkflowNodeMetadataItem } from "@/types";
 import { MetadataFieldsEditor } from "./MetadataFieldsEditor";
 
 interface EditNodeDetailsModalProps {
   node: WorkflowNode;
+  nodeTypes?: NodeType[];
   token?: string;
   onClose: () => void;
   onSaved: () => void;
@@ -18,6 +19,7 @@ interface EditNodeDetailsModalProps {
 
 export function EditNodeDetailsModal({
   node,
+  nodeTypes = [],
   token,
   onClose,
   onSaved,
@@ -26,9 +28,11 @@ export function EditNodeDetailsModal({
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [nodeLabel, setNodeLabel] = useState<string>(node.label || "");
+  const [nodeTypeId, setNodeTypeId] = useState<number | undefined>(node.type);
 
   useEffect(() => {
     setNodeLabel(node.label || "");
+    setNodeTypeId(node.type);
   }, [node]);
 
   useEffect(() => {
@@ -45,17 +49,21 @@ export function EditNodeDetailsModal({
     setSaving(true);
     try {
       if (node.id) {
-        // 1. Save label if updated
-        if (nodeLabel.trim() !== node.label) {
-          await updateWorkflowNode(
-            node.workflow_id!,
-            node.id,
-            { label: nodeLabel.trim() },
-            token,
-          );
+        const updates: Partial<WorkflowNode> = {};
+
+        if (nodeLabel.trim() !== (node.label || "")) {
+          updates.label = nodeLabel.trim();
         }
 
-        // 2. Save key-value metadata
+        if (nodeTypeId !== node.type) {
+          updates.type = nodeTypeId;
+        }
+
+        if (Object.keys(updates).length > 0) {
+          await updateWorkflowNode(node.workflow_id!, node.id, updates, token);
+        }
+
+        // Save key-value metadata
         await saveNodeMetadata(node.workflow_id!, node.id, metadata, token);
       }
       onSaved();
@@ -76,7 +84,7 @@ export function EditNodeDetailsModal({
             Edit Node: {node.label || `Node #${node.id}`}
           </h3>
           <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-            Update node title and key-value metadata.
+            Update node title, type, and key-value metadata.
           </p>
         </div>
 
@@ -99,6 +107,27 @@ export function EditNodeDetailsModal({
                 placeholder="Enter node title"
                 className="px-3 py-1.5 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
               />
+            </div>
+
+            <div className="flex flex-col gap-1 mb-4">
+              <label className="text-xs font-semibold text-slate-700">
+                Node Type
+              </label>
+              <select
+                value={nodeTypeId ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNodeTypeId(val === "" ? undefined : Number(val));
+                }}
+                className="px-3 py-1.5 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 bg-white"
+              >
+                <option value="">No type (untyped / blank)</option>
+                {nodeTypes.map((t) => (
+                  <option key={t.id ?? t.name} value={t.id}>
+                    {t.icon} {t.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="mb-4">

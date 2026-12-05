@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import * as d3 from "d3";
-import { Fact, Insight, InsightLink } from "../types";
+import { Fact, Insight, InsightLink, NodeType } from "../types";
 import styles from "../../styles/components/network.module.css";
 
 interface CrossLink {
@@ -15,7 +21,9 @@ interface CrossLink {
 interface RadialNetworkProps {
   data: Fact[];
   crossLinks: CrossLink[];
+  nodeTypes?: NodeType[];
   onNodeClick?: (insight: Insight) => void;
+  onEditInsight?: (insight: Insight) => void;
   snapEnabled?: boolean;
   gridSize?: number;
   snapCoordinate?: (value: number) => number;
@@ -43,7 +51,9 @@ const defaultSnap = (value: number, gridSize = 24) =>
 const RadialNetwork: React.FC<RadialNetworkProps> = ({
   data,
   crossLinks,
+  nodeTypes = [],
   onNodeClick,
+  onEditInsight,
   snapEnabled = false,
   gridSize = 24,
   snapCoordinate,
@@ -60,8 +70,14 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
   const [totalNodeCount, setTotalNodeCount] = useState(0);
   const [size, setSize] = useState({ width: 640, height: 360 });
   const [canZoom, setCanZoom] = useState(false);
+  const [editingInsight, setEditingInsight] = useState<Insight | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editTypeId, setEditTypeId] = useState<number | undefined>(undefined);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{
     insight: Insight;
+    nodeType?: NodeType;
     depth: number;
     hasChildren: boolean;
     left: number;
@@ -70,6 +86,74 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
   const hidePreviewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  const nodeTypeMap = useMemo(() => {
+    const map = new Map<number, NodeType>();
+    for (const nt of nodeTypes) {
+      if (typeof nt.id === "number") {
+        map.set(nt.id, nt);
+      }
+    }
+    return map;
+  }, [nodeTypes]);
+
+  const openEditModal = useCallback(
+    (insight: Insight) => {
+      if (onEditInsight) {
+        onEditInsight(insight);
+        return;
+      }
+      setEditingInsight(insight);
+      setEditTitle(insight.title || "");
+      setEditTypeId(insight.type);
+      setEditError(null);
+    },
+    [onEditInsight],
+  );
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingInsight?.id) return;
+
+    const trimmedTitle = editTitle.trim();
+    if (!trimmedTitle) {
+      setEditError("Title cannot be empty");
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError(null);
+
+    try {
+      const res = await fetch(`/api/insights/${editingInsight.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: trimmedTitle,
+          type: editTypeId ?? null,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as {
+          statusText?: string;
+        } | null;
+        throw new Error(errData?.statusText || "Failed to save insight");
+      }
+
+      setEditingInsight(null);
+      router.refresh();
+    } catch (err) {
+      console.error("Failed to update insight from RadialNetwork:", err);
+      setEditError(
+        err instanceof Error ? err.message : "Could not save changes",
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const applySnap = useMemo(
     () => (value: number) => {
@@ -478,8 +562,14 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         top = clamp(top, 10, Math.max(10, height - previewH - 10));
       }
 
+      const nodeType =
+        d.insight.type !== undefined
+          ? nodeTypeMap.get(d.insight.type)
+          : undefined;
+
       setPreview({
         insight: d.insight,
+        nodeType,
         depth: d.depth,
         hasChildren: d.hasChildren,
         left,
@@ -498,6 +588,10 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         onToggleSelect
       ) {
         onToggleSelect(d.id);
+        return;
+      }
+      if (event.altKey) {
+        openEditModal(d.insight);
         return;
       }
       handleNodeNavigate(d.insight);
@@ -522,9 +616,15 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
           }`,
       )
       .each(function (d) {
-        const { text, fontSize, lengthClass, targetLines } = titleType(
-          d.insight.title,
-        );
+        const nodeType =
+          d.insight.type !== undefined
+            ? nodeTypeMap.get(d.insight.type)
+            : undefined;
+        const displayTitle = nodeType?.icon
+          ? `${nodeType.icon} ${d.insight.title || "Untitled"}`
+          : d.insight.title;
+        const { text, fontSize, lengthClass, targetLines } =
+          titleType(displayTitle);
         const card = d3.select(this);
         card
           .style("font-size", `${fontSize}px`)
@@ -533,6 +633,9 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
           .style("justify-content", "flex-start")
           .style("align-items", "center")
           .style("pointer-events", "none");
+        if (nodeType?.bg_color) {
+          card.style("background-color", nodeType.bg_color);
+        }
         card
           .append("xhtml:span")
           .attr("class", `${styles.nodeTitle} ${lengthClass}`)
@@ -785,8 +888,10 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
   }, [
     data,
     crossLinks,
+    nodeTypeMap,
     size,
     handleNodeNavigate,
+    openEditModal,
     snapEnabled,
     applySnap,
     selectedSet,
@@ -822,7 +927,7 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
               } in network`}
         </span>
         <span className={styles.networkHint}>
-          Hover for details · click to open
+          Hover for details · click to open · alt+click to edit type
           {onToggleSelect ? " · shift/cmd+click to select" : ""}
         </span>
       </div>
@@ -906,6 +1011,12 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
             style={{ left: preview.left, top: preview.top }}
             aria-hidden
           >
+            {preview.nodeType && (
+              <p className="text-[11px] font-semibold text-slate-500 mb-0.5">
+                {preview.nodeType.icon ? `${preview.nodeType.icon} ` : ""}
+                {preview.nodeType.name}
+              </p>
+            )}
             <p className={styles.nodePreviewTitle}>
               {preview.insight.title || "Untitled insight"}
             </p>
@@ -927,11 +1038,87 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
                   (preview.insight.children?.length ?? 0) === 1 ? "" : "ren"
                 }`}
               </span>
-              <span className={styles.nodePreviewHint}>Click to open</span>
+              <span className={styles.nodePreviewHint}>
+                Click to open · Alt+click to edit
+              </span>
             </div>
           </aside>
         )}
       </div>
+
+      {editingInsight && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setEditingInsight(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-slate-900">
+              Edit Insight Node
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Update title or node type (
+              {editingInsight.id ? `#${editingInsight.id}` : "Insight"}).
+            </p>
+
+            <form onSubmit={handleSaveEdit} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Node Type
+                </label>
+                <select
+                  value={editTypeId ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditTypeId(val === "" ? undefined : Number(val));
+                  }}
+                  className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Untyped (blank)</option>
+                  {nodeTypes.map((nt) => (
+                    <option key={nt.id ?? nt.name} value={nt.id}>
+                      {nt.icon} {nt.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {editError && <p className="text-xs text-red-600">{editError}</p>}
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setEditingInsight(null)}
+                  className="rounded border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="rounded bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {savingEdit ? "Saving..." : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

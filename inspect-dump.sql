@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict xAvbzZOGGGR42f0iYanoStjJcfSqH50DNmTxN0bI8S7ksQo0f3ZtMcaLhJ8GKDE
+\restrict 99azUIAKf7imbkIFPC4TXfNwqemgwQO8HZ3VEUvWa9NwnX3J8Re7dMRbLiOmy7B
 
 -- Dumped from database version 18.1 (Homebrew)
 -- Dumped by pg_dump version 18.1 (Homebrew)
@@ -150,11 +150,27 @@ CREATE TABLE public.insights (
     created_at timestamp with time zone,
     updated_at timestamp with time zone,
     is_public boolean DEFAULT false,
-    description text
+    description text,
+    type integer
 );
 
 
 ALTER TABLE public.insights OWNER TO postgres;
+
+--
+-- Name: node_types; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.node_types (
+    id integer CONSTRAINT workflow_node_types_id_not_null NOT NULL,
+    name character varying(100) CONSTRAINT workflow_node_types_name_not_null NOT NULL,
+    icon character varying(10) CONSTRAINT workflow_node_types_icon_not_null NOT NULL,
+    bg_color character varying(20) DEFAULT '#ffffff'::character varying CONSTRAINT workflow_node_types_bg_color_not_null NOT NULL,
+    category text
+);
+
+
+ALTER TABLE public.node_types OWNER TO postgres;
 
 --
 -- Name: nsis_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -527,21 +543,6 @@ ALTER SEQUENCE public.workflow_node_metadata_id_seq OWNED BY public.workflow_nod
 
 
 --
--- Name: workflow_node_types; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.workflow_node_types (
-    id integer NOT NULL,
-    name character varying(100) NOT NULL,
-    icon character varying(10) NOT NULL,
-    bg_color character varying(20) DEFAULT '#ffffff'::character varying NOT NULL,
-    category text
-);
-
-
-ALTER TABLE public.workflow_node_types OWNER TO postgres;
-
---
 -- Name: workflow_node_types_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -560,7 +561,7 @@ ALTER SEQUENCE public.workflow_node_types_id_seq OWNER TO postgres;
 -- Name: workflow_node_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.workflow_node_types_id_seq OWNED BY public.workflow_node_types.id;
+ALTER SEQUENCE public.workflow_node_types_id_seq OWNED BY public.node_types.id;
 
 
 --
@@ -573,7 +574,7 @@ CREATE TABLE public.workflow_nodes (
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
     label text,
-    type integer DEFAULT 1
+    type integer
 );
 
 
@@ -668,6 +669,13 @@ ALTER TABLE ONLY public.insights ALTER COLUMN id SET DEFAULT nextval('public.nsi
 
 
 --
+-- Name: node_types id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.node_types ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_types_id_seq'::regclass);
+
+
+--
 -- Name: reactions id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -714,13 +722,6 @@ ALTER TABLE ONLY public.workflow_node_links ALTER COLUMN id SET DEFAULT nextval(
 --
 
 ALTER TABLE ONLY public.workflow_node_metadata ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_metadata_id_seq'::regclass);
-
-
---
--- Name: workflow_node_types id; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.workflow_node_types ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_types_id_seq'::regclass);
 
 
 --
@@ -816,66 +817,92 @@ COPY public.insight_links (id, to_id, from_id, created_at) FROM stdin;
 -- Data for Name: insights; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.insights (id, user_id, title, created_at, updated_at, is_public, description) FROM stdin;
-155	2	Digital Transformation Accelerates Margin Expansion	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Automation and cloud modernization are primary drivers for operational efficiency.
-156	2	Supply Chain Realignment Reduces Overhead	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Nearshoring and multi-sourcing improve resilience against global disruptions.
-157	2	Enterprise AI Adoption Boosts Productivity	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Generative AI tools integrated into workflows increase workforce output.
-158	2	Customer Retention Drives Long-Term LTV	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Subscription and recurring revenue models stabilize enterprise cash flow.
-159	2	Cloud Migration Lowers Infrastructure OPEX	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.
-160	2	Process Automation Cuts Manual Errors	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	RPA implementation in finance workflows speeds up monthly closing cycles.
-161	2	Regional Warehousing Improves Delivery SLA	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Strategically placed fulfillment centers reduce last-mile shipping times.
-162	2	Predictive Analytics Minimizes Stockouts	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Machine learning demand forecasting reduces excess inventory holding costs.
-163	2	Automated Code Review Speeds Delivery	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	AI coding assistants decrease developer cycle time on pull requests.
-164	2	AI Knowledge Search Improves Resolution	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Internal LLM search reduces tier-1 support escalation rates by 35%.
-165	2	Proactive Onboarding Decreases Churn	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Structured 90-day client onboarding increases 12-month retention rates.
-166	2	Tiered Pricing Expands Average Order Value	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Introducing premium feature tiers captures higher enterprise willingness to pay.
-168	2	Bob	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=1]
-169	2	The Internet	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=2]
-170	2	Sensory & Information Overload	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=3]
-171	2	Data/Frame CWA Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=4]
-172	2	Public Sensemaking Artifact (Medium / Zine)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=5]
-173	2	Trump Admin & GOP Campaign Operatives	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=6]
-174	2	Big Tech Platform Algorithmic Feeds	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=7]
-175	2	Voter Roll Purges & Registration Friction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=8]
-176	2	Judicial Injunction & Executive Rules Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=9]
-177	2	Suppressed Electorate & Distracted Media Artifact	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=10]
-178	2	Direct Organizers Seed & Grassroots Advocacy	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=14]
-179	2	FOSS Commons	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=15]
-180	2	Digital Sovereignty & Chilling-Effect Protection	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=16]
-181	2	Asynchronous Masking-Free Knowledge Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=17]
-182	2	CWA Node Metadata Drawer & Risk Simulation Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=18]
-183	2	Epistemic Safety & Overload Reduction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=19]
-184	2	Reversible Multi-Topology Canvas	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=20]
-185	2	Local-First E2EE Sync & UCAN Workflow Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=21]
-186	2	Informed Populace (gifted, neurodivergent, etc)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=22]
-187	2	Aligned Nonprofits	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=23]
-188	2	Fieldnote: High-Frequency Algorithmic Noise	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=24]
-189	2	Subcortical Threat & Overload Spike	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=25]
-190	2	Sovereign Demand Filter (Extractive Friction Check)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=26]
-191	2	Abductive Reframing & Root-Cause Isolation	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=27]
-192	2	Human-in-the-Loop Agency & Epistemic Gate	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=28]
-193	2	Counterfactual Clamping / do(X) Intervention	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=29]
-194	2	Sanitised Causal DAG (Commons Artifact)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=30]
-195	2	Target User: Neurodivergent & Grassroots Sensemakers	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=31]
-196	2	Local-First / Un-Enclosed Graph Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=32]
-197	2	Zero-Surveillance Cognitive Clarity	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=33]
-198	2	Bottleneck: Executive Exhaustion / UI Category Silos	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=34]
-199	2	Institutional Enclosure & Surveillance Rules-in-Use	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=35]
-200	2	Epistemic Sovereignty & Non-Extractive Truth	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=36]
-201	2	Medium Diagnostic Essays	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=37]
-202	2	Local Third Places	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=38]
-203	2	Digital Transformation Accelerates Margin Expansion	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Automation and cloud modernization are primary drivers for operational efficiency.\n\n[brainstorm_node_id=39]
-204	2	Supply Chain Realignment Reduces Overhead	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Nearshoring and multi-sourcing improve resilience against global disruptions.\n\n[brainstorm_node_id=40]
-205	2	Enterprise AI Adoption Boosts Productivity	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Generative AI tools integrated into workflows increase workforce output.\n\n[brainstorm_node_id=41]
-206	2	Customer Retention Drives Long-Term LTV	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Subscription and recurring revenue models stabilize enterprise cash flow.\n\n[brainstorm_node_id=42]
-207	2	Cloud Migration Lowers Infrastructure OPEX	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.\n\n[brainstorm_node_id=43]
-208	2	Process Automation Cuts Manual Errors	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	RPA implementation in finance workflows speeds up monthly closing cycles.\n\n[brainstorm_node_id=44]
-209	2	Regional Warehousing Improves Delivery SLA	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Strategically placed fulfillment centers reduce last-mile shipping times.\n\n[brainstorm_node_id=45]
-210	2	Predictive Analytics Minimizes Stockouts	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Machine learning demand forecasting reduces excess inventory holding costs.\n\n[brainstorm_node_id=46]
-211	2	Automated Code Review Speeds Delivery	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	AI coding assistants decrease developer cycle time on pull requests.\n\n[brainstorm_node_id=47]
-212	2	AI Knowledge Search Improves Resolution	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Internal LLM search reduces tier-1 support escalation rates by 35%.\n\n[brainstorm_node_id=48]
-213	2	Proactive Onboarding Decreases Churn	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Structured 90-day client onboarding increases 12-month retention rates.\n\n[brainstorm_node_id=49]
-214	2	Tiered Pricing Expands Average Order Value	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Introducing premium feature tiers captures higher enterprise willingness to pay.\n\n[brainstorm_node_id=50]
+COPY public.insights (id, user_id, title, created_at, updated_at, is_public, description, type) FROM stdin;
+155	2	Digital Transformation Accelerates Margin Expansion	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Automation and cloud modernization are primary drivers for operational efficiency.	\N
+156	2	Supply Chain Realignment Reduces Overhead	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Nearshoring and multi-sourcing improve resilience against global disruptions.	\N
+157	2	Enterprise AI Adoption Boosts Productivity	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Generative AI tools integrated into workflows increase workforce output.	\N
+158	2	Customer Retention Drives Long-Term LTV	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Subscription and recurring revenue models stabilize enterprise cash flow.	\N
+159	2	Cloud Migration Lowers Infrastructure OPEX	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.	\N
+160	2	Process Automation Cuts Manual Errors	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	RPA implementation in finance workflows speeds up monthly closing cycles.	\N
+161	2	Regional Warehousing Improves Delivery SLA	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Strategically placed fulfillment centers reduce last-mile shipping times.	\N
+162	2	Predictive Analytics Minimizes Stockouts	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Machine learning demand forecasting reduces excess inventory holding costs.	\N
+163	2	Automated Code Review Speeds Delivery	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	AI coding assistants decrease developer cycle time on pull requests.	\N
+164	2	AI Knowledge Search Improves Resolution	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Internal LLM search reduces tier-1 support escalation rates by 35%.	\N
+165	2	Proactive Onboarding Decreases Churn	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Structured 90-day client onboarding increases 12-month retention rates.	\N
+166	2	Tiered Pricing Expands Average Order Value	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Introducing premium feature tiers captures higher enterprise willingness to pay.	\N
+168	2	Bob	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=1]	\N
+169	2	The Internet	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=2]	\N
+170	2	Sensory & Information Overload	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=3]	\N
+171	2	Data/Frame CWA Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=4]	\N
+172	2	Public Sensemaking Artifact (Medium / Zine)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=5]	\N
+173	2	Trump Admin & GOP Campaign Operatives	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=6]	\N
+174	2	Big Tech Platform Algorithmic Feeds	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=7]	\N
+175	2	Voter Roll Purges & Registration Friction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=8]	\N
+176	2	Judicial Injunction & Executive Rules Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=9]	\N
+177	2	Suppressed Electorate & Distracted Media Artifact	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=10]	\N
+178	2	Direct Organizers Seed & Grassroots Advocacy	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=14]	\N
+179	2	FOSS Commons	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=15]	\N
+180	2	Digital Sovereignty & Chilling-Effect Protection	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=16]	\N
+181	2	Asynchronous Masking-Free Knowledge Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=17]	\N
+182	2	CWA Node Metadata Drawer & Risk Simulation Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=18]	\N
+183	2	Epistemic Safety & Overload Reduction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=19]	\N
+184	2	Reversible Multi-Topology Canvas	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=20]	\N
+185	2	Local-First E2EE Sync & UCAN Workflow Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=21]	\N
+186	2	Informed Populace (gifted, neurodivergent, etc)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=22]	\N
+187	2	Aligned Nonprofits	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=23]	\N
+188	2	Fieldnote: High-Frequency Algorithmic Noise	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=24]	\N
+189	2	Subcortical Threat & Overload Spike	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=25]	\N
+190	2	Sovereign Demand Filter (Extractive Friction Check)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=26]	\N
+191	2	Abductive Reframing & Root-Cause Isolation	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=27]	\N
+192	2	Human-in-the-Loop Agency & Epistemic Gate	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=28]	\N
+193	2	Counterfactual Clamping / do(X) Intervention	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=29]	\N
+194	2	Sanitised Causal DAG (Commons Artifact)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=30]	\N
+195	2	Target User: Neurodivergent & Grassroots Sensemakers	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=31]	\N
+196	2	Local-First / Un-Enclosed Graph Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=32]	\N
+197	2	Zero-Surveillance Cognitive Clarity	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=33]	\N
+198	2	Bottleneck: Executive Exhaustion / UI Category Silos	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=34]	\N
+199	2	Institutional Enclosure & Surveillance Rules-in-Use	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=35]	\N
+200	2	Epistemic Sovereignty & Non-Extractive Truth	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=36]	\N
+201	2	Medium Diagnostic Essays	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=37]	\N
+202	2	Local Third Places	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=38]	\N
+203	2	Digital Transformation Accelerates Margin Expansion	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Automation and cloud modernization are primary drivers for operational efficiency.\n\n[brainstorm_node_id=39]	\N
+204	2	Supply Chain Realignment Reduces Overhead	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Nearshoring and multi-sourcing improve resilience against global disruptions.\n\n[brainstorm_node_id=40]	\N
+205	2	Enterprise AI Adoption Boosts Productivity	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Generative AI tools integrated into workflows increase workforce output.\n\n[brainstorm_node_id=41]	\N
+206	2	Customer Retention Drives Long-Term LTV	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Subscription and recurring revenue models stabilize enterprise cash flow.\n\n[brainstorm_node_id=42]	\N
+207	2	Cloud Migration Lowers Infrastructure OPEX	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.\n\n[brainstorm_node_id=43]	\N
+208	2	Process Automation Cuts Manual Errors	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	RPA implementation in finance workflows speeds up monthly closing cycles.\n\n[brainstorm_node_id=44]	\N
+209	2	Regional Warehousing Improves Delivery SLA	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Strategically placed fulfillment centers reduce last-mile shipping times.\n\n[brainstorm_node_id=45]	\N
+210	2	Predictive Analytics Minimizes Stockouts	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Machine learning demand forecasting reduces excess inventory holding costs.\n\n[brainstorm_node_id=46]	\N
+211	2	Automated Code Review Speeds Delivery	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	AI coding assistants decrease developer cycle time on pull requests.\n\n[brainstorm_node_id=47]	\N
+212	2	AI Knowledge Search Improves Resolution	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Internal LLM search reduces tier-1 support escalation rates by 35%.\n\n[brainstorm_node_id=48]	\N
+213	2	Proactive Onboarding Decreases Churn	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Structured 90-day client onboarding increases 12-month retention rates.\n\n[brainstorm_node_id=49]	\N
+214	2	Tiered Pricing Expands Average Order Value	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Introducing premium feature tiers captures higher enterprise willingness to pay.\n\n[brainstorm_node_id=50]	\N
+\.
+
+
+--
+-- Data for Name: node_types; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.node_types (id, name, icon, bg_color, category) FROM stdin;
+6	Risk / Bottleneck	⚠️	#fee2e2	system
+1	Human Actor	👤	#e0f2fe	system
+2	System / Database	🗄️	#f1f5f9	system
+3	Generative AI / LLM	🤖	#fef3c7	system
+4	Validation Gate	🛡️	#dcfce7	system
+5	Impact & Reporting	📊	#f3e8ff	system
+7	Somatic / Subcortical Sensor	⚡	#ffe4e6	cwa
+8	Sensemaking & Reframing	🧩	#e0e7ff	cwa
+9	Boundary Object / Artifact	📄	#f3e8ff	cwa
+10	Sovereign Demand Filter	🧱	#ffedd5	cwa
+11	Target User / Market	🎯	#fce7f3	gtm
+12	Marketing / GTM Channel	📢	#fed7aa	gtm
+13	UX/CX Benefit	💡	#dbeafe	gtm
+14	Technical Feature	⚙️	#f3f4f6	gtm
+15	Objective / Latent Motivation	🧭	#fef9c3	cwa
+16	Constraint / Policy / Rule-in-Use	⚖️	#e2e8f0	system
+17	Ground-Truth Evidence / Fieldnote	🔍	#ccfbf1	cwa
+18	Action / Intervention / Task	⚡	#ede9fe	system
 \.
 
 
@@ -2358,6 +2385,10 @@ COPY public.workflow_node_links (id, from_id, to_id, workflow_id) FROM stdin;
 165	137	134	18
 166	136	138	18
 167	134	1807	18
+176	153	154	21
+177	154	155	21
+178	155	156	21
+179	156	157	21
 94	101	102	14
 95	102	103	14
 96	103	104	14
@@ -2418,32 +2449,6 @@ COPY public.workflow_node_metadata (id, node_id, fieldname, value) FROM stdin;
 
 
 --
--- Data for Name: workflow_node_types; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.workflow_node_types (id, name, icon, bg_color, category) FROM stdin;
-6	Risk / Bottleneck	⚠️	#fee2e2	system
-1	Human Actor	👤	#e0f2fe	system
-2	System / Database	🗄️	#f1f5f9	system
-3	Generative AI / LLM	🤖	#fef3c7	system
-4	Validation Gate	🛡️	#dcfce7	system
-5	Impact & Reporting	📊	#f3e8ff	system
-7	Somatic / Subcortical Sensor	⚡	#ffe4e6	cwa
-8	Sensemaking & Reframing	🧩	#e0e7ff	cwa
-9	Boundary Object / Artifact	📄	#f3e8ff	cwa
-10	Sovereign Demand Filter	🧱	#ffedd5	cwa
-11	Target User / Market	🎯	#fce7f3	gtm
-12	Marketing / GTM Channel	📢	#fed7aa	gtm
-13	UX/CX Benefit	💡	#dbeafe	gtm
-14	Technical Feature	⚙️	#f3f4f6	gtm
-15	Objective / Latent Motivation	🧭	#fef9c3	cwa
-16	Constraint / Policy / Rule-in-Use	⚖️	#e2e8f0	system
-17	Ground-Truth Evidence / Fieldnote	🔍	#ccfbf1	cwa
-18	Action / Intervention / Task	⚡	#ede9fe	system
-\.
-
-
---
 -- Data for Name: workflow_nodes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -2489,6 +2494,11 @@ COPY public.workflow_nodes (id, workflow_id, created_at, updated_at, label, type
 120	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Epistemic Sovereignty & Non-Extractive Truth	15
 132	18	2026-11-23 10:10:37.066-05	2026-11-23 10:10:37.066-05	Medium Diagnostic Essays	12
 134	18	2026-11-23 10:11:35.965-05	2026-11-23 10:11:35.965-05	Local Third Places	13
+153	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Raw Signals & Fieldnotes	17
+154	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Scope & Assumption Check	8
+155	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Bounded Draft / Synthesis	3
+156	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Inspectability & Risk Check	4
+157	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Human Decision & Ownership	1
 \.
 
 
@@ -2502,6 +2512,7 @@ COPY public.workflows (id, user_id, name, created_at, updated_at, category) FROM
 19	2	Hybrid OGATR / IAD Sensemaking & Adoption Graph	2026-11-15 10:39:13.705749-05	2026-11-15 10:39:13.705749-05	cwa
 18	2	Inspect product funnel in the world	2026-11-03 14:51:29.289289-05	2026-11-03 14:51:29.289289-05	gtm
 20	2	GTM: Gen Z Decentralized Activist Cells + GitHub Inspect Repo + Krause Memorial Library	2026-11-26 15:42:24.587032-05	2026-11-26 15:42:24.587032-05	\N
+21	2	Inspectable Sensemaking vs. Token-Maxxing	2026-12-04 11:34:53.850097-05	2026-12-04 11:34:53.850097-05	\N
 \.
 
 
@@ -2614,7 +2625,7 @@ SELECT pg_catalog.setval('public.workflow_link_metadata_id_seq', 1, true);
 -- Name: workflow_node_links_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.workflow_node_links_id_seq', 167, true);
+SELECT pg_catalog.setval('public.workflow_node_links_id_seq', 179, true);
 
 
 --
@@ -2635,14 +2646,14 @@ SELECT pg_catalog.setval('public.workflow_node_types_id_seq', 18, true);
 -- Name: workflow_nodes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.workflow_nodes_id_seq', 142, true);
+SELECT pg_catalog.setval('public.workflow_nodes_id_seq', 157, true);
 
 
 --
 -- Name: workflows_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.workflows_id_seq', 20, true);
+SELECT pg_catalog.setval('public.workflows_id_seq', 21, true);
 
 
 --
@@ -2774,10 +2785,10 @@ ALTER TABLE ONLY public.workflow_node_metadata
 
 
 --
--- Name: workflow_node_types workflow_node_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: node_types workflow_node_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.workflow_node_types
+ALTER TABLE ONLY public.node_types
     ADD CONSTRAINT workflow_node_types_pkey PRIMARY KEY (id);
 
 
@@ -3006,7 +3017,15 @@ ALTER TABLE ONLY public.workflow_node_links
 --
 
 ALTER TABLE ONLY public.workflow_nodes
-    ADD CONSTRAINT fk_workflow_node_type FOREIGN KEY (type) REFERENCES public.workflow_node_types(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT fk_workflow_node_type FOREIGN KEY (type) REFERENCES public.node_types(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: insights insights_type_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.insights
+    ADD CONSTRAINT insights_type_fkey FOREIGN KEY (type) REFERENCES public.node_types(id);
 
 
 --
@@ -3053,5 +3072,5 @@ GRANT ALL ON SCHEMA public TO PUBLIC;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict xAvbzZOGGGR42f0iYanoStjJcfSqH50DNmTxN0bI8S7ksQo0f3ZtMcaLhJ8GKDE
+\unrestrict 99azUIAKf7imbkIFPC4TXfNwqemgwQO8HZ3VEUvWa9NwnX3J8Re7dMRbLiOmy7B
 

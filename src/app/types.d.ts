@@ -86,6 +86,7 @@ export type Insight = Fact & {
   parents: InsightLink[];
   children: InsightLink[];
   parent_uids?: string[];
+  type?: number;
 };
 
 export type Source = {
@@ -184,18 +185,18 @@ export type WorkflowNode = {
   workflow_id?: number;
   node_type_id?: number;
   label?: string;
-  type?: string;
+  type?: number;
   x?: number;
   y?: number;
 
   workflow?: Workflow;
-  nodeType?: WorkflowNodeType;
+  nodeType?: NodeType;
   parents?: WorkflowNodeLink[];
   children?: WorkflowNodeLink[];
   metadata?: WorkflowNodeMetadataItem[];
 };
 
-export type WorkflowNodeType = {
+export type NodeType = {
   id?: number;
   name: string;
   icon: string;

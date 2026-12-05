@@ -6,12 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "../../../styles/components/main-insights-page.module.css";
 import cardStyles from "../../../styles/components/card.module.css";
 
-import {
-  Workflow,
-  WorkflowNode,
-  WorkflowNodeLink,
-  WorkflowNodeType,
-} from "@/types";
+import { Workflow, WorkflowNode, WorkflowNodeLink, NodeType } from "@/types";
 import {
   createWorkflowLink,
   createWorkflowNode,
@@ -27,7 +22,7 @@ import {
 import { WorkflowProvider } from "@/contexts/WorkflowContext";
 import useUser from "@/hooks/useUser";
 import { WorkflowCanvas } from "@/workflows/[id]/WorkflowCanvas";
-import { CreateModal } from "@/components/CreateModal";
+import { OptionModal } from "@/components/OptionModal";
 import { EditLinkModal } from "./EditLinkModal";
 import { EditNodeDetailsModal } from "./EditNodeDetailsModal";
 import { WorkflowNameEditor } from "./WorkflowNameEditor";
@@ -41,7 +36,7 @@ export default function ClientSidePage({ workflow: initialWorkflow }: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNode, setEditingNode] = useState<WorkflowNode | null>(null);
   const [editingLink, setEditingLink] = useState<WorkflowNodeLink | null>(null);
-  const [nodeTypes, setNodeTypes] = useState<WorkflowNodeType[]>();
+  const [nodeTypes, setNodeTypes] = useState<NodeType[]>();
   const [workflow, setWorkflow] = useState<Workflow>(initialWorkflow);
 
   const { token } = useUser();
@@ -383,7 +378,7 @@ export default function ClientSidePage({ workflow: initialWorkflow }: Props) {
         </div>
 
         {/* REUSABLE CREATE NODE MODAL */}
-        <CreateModal
+        <OptionModal
           isOpen={isModalOpen}
           title="Create New Workflow Node"
           inputLabel="Node Label"
