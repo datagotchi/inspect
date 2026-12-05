@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "@/app/api/postgres";
-import { getAuthUser } from "@/app/functions";
+import "@/api/postgres";
+import { getAuthUser } from "@/functions";
 import { WorkflowNodeTypeOJSModel } from "../../models/workflows";
 
 export type GetWorkflowNodeTypesRouteResponse = NextResponse<

@@ -4,12 +4,12 @@ import styles from "@/styles/components/insight-detail-page.module.css";
 import React, { useMemo } from "react";
 import Link from "next/link";
 
-import { Insight, User } from "../../types";
-import RadialNetwork from "../../components/RadialNetwork";
-import CurrentUserContext from "../../contexts/CurrentUserContext";
-import { GridSnap } from "../../components/canvas/GridSnap";
-import { GridLockToggle } from "../../components/canvas/GridLockToggle";
-import { MultiSelect } from "../../components/canvas/MultiSelect";
+import { Insight, User } from "@/types";
+import RadialNetwork from "@/components/RadialNetwork";
+import CurrentUserContext from "@/contexts/CurrentUserContext";
+import { GridSnap } from "@/components/canvas/GridSnap";
+import { GridLockToggle } from "@/components/canvas/GridLockToggle";
+import * as useMultiSelect from "@/hooks/useMultiSelect";
 
 interface InsightDetailPageProps {
   insight: Insight | undefined | null;
@@ -30,7 +30,7 @@ const ClientSidePage = ({
   });
 
   const { selectedIds, activeId, isSelected, clearSelection, toggleSelection } =
-    MultiSelect<number>();
+    useMultiSelect.useMultiSelect<number>();
 
   // Scoped neighborhood graph: center node + direct parents + direct children
   const localGraphData = useMemo(() => {

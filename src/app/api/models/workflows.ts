@@ -1,5 +1,5 @@
 import { Model, QueryBuilder } from "objection";
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { PostgresBaseModel } from "./postgres_models";
 import {
   User,
@@ -9,7 +9,7 @@ import {
   WorkflowNodeLink,
   WorkflowNodeMetadataItem,
   WorkflowNodeType,
-} from "@/app/types";
+} from "@/types";
 import { UserLibSqlModel } from "./users";
 
 export class WorkflowOJSModel extends PostgresBaseModel implements Workflow {

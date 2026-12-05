@@ -1,5 +1,5 @@
 import { Model, RelationMappings } from "objection";
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { PostgresBaseModel } from "./postgres_models";
 
 export class BrainstormNodeOJSModel extends PostgresBaseModel {

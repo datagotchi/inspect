@@ -5,11 +5,11 @@
 import React from "react";
 import { cookies, headers } from "next/headers";
 
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import Dashboard from "./layout";
 
 jest.mock("next/headers");
-jest.mock("@/app/api/users/[id]/route");
+jest.mock("@/api/users/[id]/route");
 
 describe("Dashboard", () => {
   beforeEach(() => {

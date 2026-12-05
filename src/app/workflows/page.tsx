@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAuthUser } from "../functions";
 import { getWorkflows } from "./functions";
 import ClientSidePage from "./ClientSidePage";
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import { NextRequest } from "next/server";
 
 const WorkflowsPage = async (): Promise<React.JSX.Element> => {

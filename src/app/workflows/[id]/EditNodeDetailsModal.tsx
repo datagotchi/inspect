@@ -5,8 +5,8 @@ import {
   getNodeMetadata,
   saveNodeMetadata,
   updateWorkflowNode,
-} from "@/app/workflows/WorkflowsAPI";
-import { WorkflowNode, WorkflowNodeMetadataItem } from "@/app/types";
+} from "@/workflows/WorkflowsAPI";
+import { WorkflowNode, WorkflowNodeMetadataItem } from "@/types";
 import { MetadataFieldsEditor } from "./MetadataFieldsEditor";
 
 interface EditNodeDetailsModalProps {

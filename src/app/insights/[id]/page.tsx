@@ -3,8 +3,8 @@ import { Metadata } from "next";
 import { NextRequest } from "next/server";
 import { headers } from "next/headers";
 
-import { GET as GETInsightFromServer } from "@/app/api/insights/[id]/route";
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETInsightFromServer } from "@/api/insights/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import ClientSidePage from "./ClientSidePage";
 import { getAuthUser } from "../../functions";
 

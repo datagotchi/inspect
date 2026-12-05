@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { Source } from "../../../types";
 import { SourceModel } from "../../models/sources";
 

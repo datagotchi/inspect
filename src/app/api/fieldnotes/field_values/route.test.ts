@@ -4,14 +4,14 @@
 
 import { NextRequest } from "next/server";
 import { POST } from "./route";
-import { FieldValueModel } from "@/app/api/models/fieldnotes";
+import { FieldValueModel } from "@/api/models/fieldnotes";
 import { getAuthUser } from "../../../functions";
 
 jest.mock("../../../functions", () => ({
   getAuthUser: jest.fn(),
 }));
 
-jest.mock("@/app/api/models/fieldnotes", () => {
+jest.mock("@/api/models/fieldnotes", () => {
   const mockQueryBuilder = {
     insertAndFetch: jest.fn(),
     deleteById: jest.fn(),

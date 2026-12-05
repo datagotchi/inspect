@@ -6,7 +6,7 @@ import { cookies, headers } from "next/headers";
 
 import InsightPage from "./page";
 import { getInsights } from "./functions";
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import { getAuthUser } from "../functions";
 
 jest.mock("next/headers", () => ({
@@ -18,7 +18,7 @@ jest.mock("./functions", () => ({
   getInsights: jest.fn(),
 }));
 
-jest.mock("@/app/api/users/[id]/route", () => ({
+jest.mock("@/api/users/[id]/route", () => ({
   GET: jest.fn(),
 }));
 

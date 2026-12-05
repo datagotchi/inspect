@@ -1,5 +1,5 @@
 import { Model, QueryBuilder } from "objection";
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { InsightLink } from "../../types";
 import { PostgresBaseModel } from "./postgres_models";
 

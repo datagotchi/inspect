@@ -1,4 +1,4 @@
-import "@/app/api/postgres"; // Ensures DB connection is initialized
+import "@/api/postgres"; // Ensures DB connection is initialized
 import { WorkflowOJSModel } from "../api/models/workflows";
 import { Workflow } from "../types";
 

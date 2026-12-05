@@ -4,13 +4,13 @@ import { NextRequest } from "next/server";
 import { headers } from "next/headers";
 
 import Linkpage, { generateMetadata } from "./page";
-import { GET as getLinkFromServer } from "@/app/api/links/[uid]/route";
-import { GET as getUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as getLinkFromServer } from "@/api/links/[uid]/route";
+import { GET as getUserFromServer } from "@/api/users/[id]/route";
 import { getAuthUser } from "../../functions";
 
 jest.mock("next/headers");
-jest.mock("@/app/api/links/[uid]/route");
-jest.mock("@/app/api/users/[id]/route");
+jest.mock("@/api/links/[uid]/route");
+jest.mock("@/api/users/[id]/route");
 jest.mock("../../functions");
 jest.mock("./ClientSidePage");
 

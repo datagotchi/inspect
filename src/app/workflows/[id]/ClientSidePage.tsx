@@ -11,7 +11,7 @@ import {
   WorkflowNode,
   WorkflowNodeLink,
   WorkflowNodeType,
-} from "@/app/types";
+} from "@/types";
 import {
   createWorkflowLink,
   createWorkflowNode,
@@ -19,15 +19,15 @@ import {
   deleteWorkflowNode,
   fetchWorkflow,
   getWorkflowNodeTypes,
-} from "@/app/workflows/WorkflowsAPI";
+} from "@/workflows/WorkflowsAPI";
 import {
   serializeWorkflowToJsonLd,
   deserializeJsonLdToWorkflow,
-} from "@/app/functions";
-import { WorkflowProvider } from "@/app/contexts/WorkflowContext";
-import useUser from "@/app/hooks/useUser";
-import { WorkflowCanvas } from "@/app/workflows/[id]/WorkflowCanvas";
-import { CreateModal } from "@/app/components/CreateModal";
+} from "@/functions";
+import { WorkflowProvider } from "@/contexts/WorkflowContext";
+import useUser from "@/hooks/useUser";
+import { WorkflowCanvas } from "@/workflows/[id]/WorkflowCanvas";
+import { CreateModal } from "@/components/CreateModal";
 import { EditLinkModal } from "./EditLinkModal";
 import { EditNodeDetailsModal } from "./EditNodeDetailsModal";
 import { WorkflowNameEditor } from "./WorkflowNameEditor";

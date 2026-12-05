@@ -5,10 +5,10 @@
 import { NextRequest } from "next/server";
 
 import { GET, POST } from "./route";
-import { NoteModel } from "@/app/api/models/fieldnotes";
+import { NoteModel } from "@/api/models/fieldnotes";
 import * as AppFunctions from "../../../functions";
 
-jest.mock("@/app/api/models/fieldnotes", () => {
+jest.mock("@/api/models/fieldnotes", () => {
   const mockQueryBuilder = {
     findById: jest.fn().mockReturnThis(),
     insert: jest.fn(),

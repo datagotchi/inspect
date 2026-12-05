@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import { FieldValueModel, NoteModel } from "@/app/api/models/fieldnotes";
+import { FieldValueModel, NoteModel } from "@/api/models/fieldnotes";
 import { getAuthUser } from "../../../functions";
 
 export async function GET() {

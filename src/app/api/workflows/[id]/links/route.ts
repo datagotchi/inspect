@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   WorkflowNodeLinkOJSModel,
   WorkflowNodeOJSModel,
-} from "@/app/api/models/workflows";
+} from "@/api/models/workflows";
 
 export async function POST(
   req: Request,

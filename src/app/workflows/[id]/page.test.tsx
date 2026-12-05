@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 
 import WorkflowPage from "./page";
 import { getWorkflow } from "../functions";
-import { getAuthUser } from "@/app/functions";
+import { getAuthUser } from "@/functions";
 
 jest.mock("next/headers", () => ({
   headers: jest.fn(),
@@ -15,7 +15,7 @@ jest.mock("../functions", () => ({
   getWorkflow: jest.fn(),
 }));
 
-jest.mock("@/app/functions", () => ({
+jest.mock("@/functions", () => ({
   getAuthUser: jest.fn(),
 }));
 

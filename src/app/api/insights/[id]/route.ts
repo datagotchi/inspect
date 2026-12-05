@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { InsightModel } from "../../models/insights";
 import { InsightLinkModel } from "../../models/insight_links";
 import { Insight, InsightEvidence } from "../../../types";

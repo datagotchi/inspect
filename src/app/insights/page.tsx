@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 
 import { getInsights } from "./functions";
 import ClientSidePage from "./ClientSidePage";
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import { getAuthUser } from "../functions";
 
 const InsightsPage = async (): Promise<React.JSX.Element> => {

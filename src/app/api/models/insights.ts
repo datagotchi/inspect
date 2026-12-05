@@ -1,6 +1,6 @@
 import { Model, QueryBuilder, ref } from "objection";
 
-import "@/app/api/postgres";
+import "@/api/postgres";
 import { Insight, InsightEvidence, InsightLink } from "../../types";
 import { CommentModel } from "./comments";
 import { EvidenceModel } from "./evidence";

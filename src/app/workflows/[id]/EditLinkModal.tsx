@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { WorkflowLinkMetadataItem, WorkflowNodeLink } from "@/app/types";
-import {
-  getLinkMetadata,
-  saveLinkMetadata,
-} from "@/app/workflows/WorkflowsAPI";
+import { WorkflowLinkMetadataItem, WorkflowNodeLink } from "@/types";
+import { getLinkMetadata, saveLinkMetadata } from "@/workflows/WorkflowsAPI";
 import { MetadataFieldsEditor } from "./MetadataFieldsEditor";
 
 interface EditLinkModalProps {

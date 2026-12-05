@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "../../../styles/components/main-insights-page.module.css";
 import cardStyles from "../../../styles/components/card.module.css";
 
-import { WorkflowNode, WorkflowNodeLink, WorkflowNodeType } from "@/app/types";
+import { WorkflowNode, WorkflowNodeLink, WorkflowNodeType } from "@/types";
 import {
   createWorkflowLink,
   createWorkflowNode,
@@ -14,15 +14,15 @@ import {
   deleteWorkflowNode,
   fetchWorkflow,
   getWorkflowNodeTypes,
-} from "@/app/workflows/WorkflowsAPI";
+} from "@/workflows/WorkflowsAPI";
 import {
   serializeWorkflowToJsonLd,
   deserializeJsonLdToWorkflow,
-} from "@/app/functions";
-import { useWorkflowContext } from "@/app/contexts/WorkflowContext";
-import useUser from "@/app/hooks/useUser";
-import { WorkflowCanvas } from "@/app/workflows/[id]/WorkflowCanvas";
-import { CreateModal } from "@/app/components/CreateModal";
+} from "@/functions";
+import { useWorkflowContext } from "@/contexts/WorkflowContext";
+import useUser from "@/hooks/useUser";
+import { WorkflowCanvas } from "@/workflows/[id]/WorkflowCanvas";
+import { CreateModal } from "@/components/CreateModal";
 import { EditLinkModal } from "./EditLinkModal";
 import { EditNodeDetailsModal } from "./EditNodeDetailsModal";
 import { WorkflowNameEditor } from "./WorkflowNameEditor";

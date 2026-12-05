@@ -6,14 +6,14 @@ import { headers } from "next/headers";
 
 import WorkflowsPage from "./page";
 import { getWorkflows } from "./functions";
-import { GET as GETUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import { getAuthUser } from "../functions";
 
 jest.mock("./functions", () => ({
   getWorkflows: jest.fn(),
 }));
 
-jest.mock("@/app/api/users/[id]/route", () => ({
+jest.mock("@/api/users/[id]/route", () => ({
   GET: jest.fn(),
 }));
 

@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 
 import ClientSidePage from "./ClientSidePage";
-import { GET as getLinkFromServer } from "@/app/api/links/[uid]/route";
-import { GET as getUserFromServer } from "@/app/api/users/[id]/route";
+import { GET as getLinkFromServer } from "@/api/links/[uid]/route";
+import { GET as getUserFromServer } from "@/api/users/[id]/route";
 import { Link } from "../../types";
 import { getAuthUser } from "../../functions";
 

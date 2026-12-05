@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import * as d3 from "d3";
-import { WorkflowNode, WorkflowNodeLink } from "@/app/types";
+import { WorkflowNode, WorkflowNodeLink } from "@/types";
 
 export const GRID_SIZE = 24;
 

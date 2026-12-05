@@ -10,7 +10,7 @@ const customJestConfig = {
   moduleDirectories: ["node_modules", "<rootDir>/"],
   testEnvironment: "jest-environment-jsdom",
   moduleNameMapper: {
-    "^@/(.*)$": "<rootDir>/src/$1",
+    "^@/(.*)$": "<rootDir>/src/app/$1",
     "^d3$": "<rootDir>/node_modules/d3/dist/d3.min.js",
     "\\.(css)$": "<rootDir>/src/app/tests/__mocks__/styleMock.ts",
     "^\\.\\./models/reactions$": "<rootDir>/src/app/api/models/reactions",
