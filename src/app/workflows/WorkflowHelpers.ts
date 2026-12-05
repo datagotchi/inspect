@@ -3,8 +3,6 @@ import React from "react";
 import * as d3 from "d3";
 import { WorkflowNode, WorkflowNodeLink } from "@/types";
 
-export const GRID_SIZE = 24;
-
 export interface LinkData {
   id?: number;
   sourceId: number;
@@ -211,93 +209,6 @@ export function processWorkflowLayout({
     root: rootHierarchy as any,
     d3NodeMap,
   };
-}
-
-export function setupCanvasZoom(
-  svgElement: SVGSVGElement,
-  savedViewport?: { x: number; y: number; k: number },
-  onViewportChange?: (vp: { x: number; y: number; k: number }) => void,
-) {
-  const svg = d3.select(svgElement);
-  let zoomGroup = svg.select<SVGGElement>("g.zoom-container");
-  const isFirstMount = zoomGroup.empty();
-
-  if (isFirstMount) {
-    svg.attr("viewBox", `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`);
-    zoomGroup = svg.append("g").attr("class", "zoom-container");
-  } else {
-    zoomGroup.selectAll("*").remove();
-  }
-
-  const zoomBehavior = d3
-    .zoom<SVGSVGElement, unknown>()
-    .scaleExtent([0.2, 3])
-    .filter((event) => {
-      // Always allow wheel / trackpad pinch zoom
-      if (event.type === "wheel") return true;
-      // Reserve Shift+Drag on blank space for marquee box-selection;
-      // normal left-click drag pans the canvas
-      if (event.shiftKey) return false;
-      return !event.ctrlKey && event.button === 0;
-    })
-    .on("zoom", (e) => zoomGroup.attr("transform", e.transform))
-    .on("end", (e) => {
-      if (onViewportChange) {
-        onViewportChange({
-          x: e.transform.x,
-          y: e.transform.y,
-          k: e.transform.k,
-        });
-      }
-    });
-
-  // Updates filter/handlers while preserving existing svgElement.__zoom state
-  svg.call(zoomBehavior);
-
-  if (isFirstMount) {
-    const initialTransform = savedViewport
-      ? d3.zoomIdentity
-          .translate(savedViewport.x, savedViewport.y)
-          .scale(savedViewport.k)
-      : d3.zoomIdentity.translate(CANVAS_WIDTH / 2, 60);
-
-    svg.call(zoomBehavior.transform, initialTransform);
-  }
-
-  return { svg, zoomGroup };
-}
-
-export function applySelectionHighlight(
-  zoomGroup: d3.Selection<SVGGElement, unknown, null, undefined>,
-  selectedIds: Set<number>,
-) {
-  zoomGroup
-    .selectAll<
-      SVGGElement,
-      d3.HierarchyPointNode<WorkflowNode>
-    >("g.workflow-node-group")
-    .each(function (d) {
-      const isSelected = d.data.id !== undefined && selectedIds.has(d.data.id);
-      d3.select(this)
-        .select("foreignObject > div")
-        .style(
-          "box-shadow",
-          isSelected
-            ? "0 0 0 3px #2563eb, 0 6px 16px rgba(37, 99, 235, 0.25)"
-            : "0 2px 6px rgba(0, 0, 0, 0.08)",
-        );
-    });
-
-  zoomGroup
-    .selectAll<SVGPathElement, LinkData>("g.primary-links path")
-    .attr("stroke", (l) =>
-      selectedIds.has(l.sourceId) && selectedIds.has(l.targetId)
-        ? "#1d4ed8"
-        : "#3b82f6",
-    )
-    .attr("stroke-width", (l) =>
-      selectedIds.has(l.sourceId) && selectedIds.has(l.targetId) ? 4.5 : 3.5,
-    );
 }
 
 export function renderPrimaryLinks(
@@ -732,9 +643,4 @@ function getLinkLabel(link: LinkData): string | null {
     (item) => item.fieldname.toLowerCase() === "label",
   );
   return labelItem?.value || null;
-}
-
-export function snapToGrid(value: number, enabled: boolean): number {
-  if (!enabled) return Math.round(value);
-  return Math.round(value / GRID_SIZE) * GRID_SIZE;
 }
