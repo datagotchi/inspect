@@ -1,4 +1,3 @@
-// components/canvas/CanvasFrame.tsx
 "use client";
 
 import React, { useRef } from "react";

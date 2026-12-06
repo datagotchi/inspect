@@ -12,7 +12,7 @@ import { getAuthUser } from "../../functions";
 // import { LargeNumberLike } from "crypto";
 
 interface PageProps {
-  params: Promise<{ id: number }>;
+  params: Promise<{ uid: string }>;
 }
 
 export async function generateMetadata({
@@ -22,7 +22,7 @@ export async function generateMetadata({
   const linkResponse = await getLinkFromServer(
     new NextRequest("http://localhost:3000"),
     {
-      params: Promise.resolve({ id: String((await params).id) }),
+      params: Promise.resolve({ uid: String((await params).uid) }),
     },
   );
   const link = linkResponse.ok ? await linkResponse.json() : null;
@@ -48,7 +48,7 @@ const Linkpage = async ({ params }: PageProps): Promise<React.JSX.Element> => {
   const linkResponse = await getLinkFromServer(
     new NextRequest("http://localhost:3000"),
     {
-      params: Promise.resolve({ id: String((await params).id) }),
+      params: Promise.resolve({ uid: (await params).uid }),
     },
   );
   const link = linkResponse.ok ? await linkResponse.json() : null;

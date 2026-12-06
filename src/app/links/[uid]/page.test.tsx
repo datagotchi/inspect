@@ -46,7 +46,7 @@ describe("Linkpage", () => {
     });
 
     const response = await Linkpage({
-      params: Promise.resolve({ id: 123 }),
+      params: Promise.resolve({ uid: "123" }),
     });
 
     expect(
@@ -66,7 +66,7 @@ describe("Linkpage", () => {
     });
     await expect(
       (getLinkFromServer as jest.Mock).mock.calls[0][1].params,
-    ).resolves.toEqual({ id: "123" });
+    ).resolves.toEqual({ uid: "123" });
 
     expect(getUserFromServer).toHaveBeenCalledTimes(1);
     expect(getUserFromServer).toHaveBeenCalledWith(expect.any(NextRequest), {
@@ -85,7 +85,7 @@ describe("Linkpage", () => {
     (getAuthUser as jest.Mock).mockResolvedValueOnce(null);
 
     const response = await Linkpage({
-      params: Promise.resolve({ id: 123 }),
+      params: Promise.resolve({ uid: "123" }),
     });
 
     expect(
@@ -124,7 +124,7 @@ describe("generateMetadata", () => {
     });
 
     const metadata = await generateMetadata({
-      params: Promise.resolve({ id: 123 }),
+      params: Promise.resolve({ uid: "123" }),
     });
 
     expect(metadata).toEqual({
@@ -150,7 +150,7 @@ describe("generateMetadata", () => {
     });
 
     const metadata = await generateMetadata({
-      params: Promise.resolve({ id: 123 }),
+      params: Promise.resolve({ uid: "123" }),
     });
 
     expect(metadata).toBeUndefined();

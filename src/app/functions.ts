@@ -410,10 +410,16 @@ const RESERVED_LINK_KEYS = new Set([
 ]);
 
 function extractUriId(uri: string): number {
+  const compositeMatch = uri.match(/:(\d+)-(\d+)$/);
+  if (compositeMatch) {
+    return Number(compositeMatch[2]);
+  }
+
   const match = uri.match(/:(\d+)$/);
   if (!match) {
     throw new Error(`Invalid JSON-LD node/link URI: "${uri}"`);
   }
+
   return Number(match[1]);
 }
 

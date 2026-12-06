@@ -45,7 +45,7 @@ const resolveUserId = (userId: number | undefined) => {
 };
 
 const mockSummary = {
-  id: "1",
+  uid: "1",
   comments: [],
   reactions: [],
   shares: [],
@@ -57,7 +57,7 @@ const mockSummary = {
 };
 
 describe("/api/links/[id]", () => {
-  const doesNotExistSummary = { id: "1", source_id: -1 };
+  const doesNotExistSummary = { uid: "1", source_id: -1 };
 
   beforeEach(() => {
     (getPageHeaderImageUrl as jest.Mock).mockResolvedValue("avatar.png");
@@ -85,11 +85,11 @@ describe("/api/links/[id]", () => {
     it("GET returns 200 and the summary, including its references, when it exists", async () => {
       resolveUserId(2);
       const req = new NextRequest(
-        new Request(`http://localhost:8080/api/links/${mockSummary.id}`),
+        new Request(`http://localhost:8080/api/links/${mockSummary.uid}`),
       );
 
       const response = await GET(req, {
-        params: Promise.resolve({ id: mockSummary.id }),
+        params: Promise.resolve({ uid: mockSummary.uid }),
       });
 
       expect(response.status).toBe(200);
@@ -104,13 +104,13 @@ describe("/api/links/[id]", () => {
     it("GET returns 200 and the summary without imageUrl when getPageHeaderImageUrl fails", async () => {
       resolveUserId(2);
       const req = new NextRequest(
-        new Request(`http://localhost:8080/api/links/${mockSummary.id}`),
+        new Request(`http://localhost:8080/api/links/${mockSummary.uid}`),
       );
 
       (getPageHeaderImageUrl as jest.Mock).mockResolvedValueOnce(undefined);
 
       const response = await GET(req, {
-        params: Promise.resolve({ id: mockSummary.id }),
+        params: Promise.resolve({ uid: mockSummary.uid }),
       });
 
       expect(response.status).toBe(200);
@@ -122,13 +122,13 @@ describe("/api/links/[id]", () => {
     it("GET returns 200 and the summary with imageUrl when getPageHeaderImageUrl succeeds", async () => {
       resolveUserId(2);
       const req = new NextRequest(
-        new Request(`http://localhost:8080/api/links/${mockSummary.id}`),
+        new Request(`http://localhost:8080/api/links/${mockSummary.uid}`),
       );
 
       (getPageHeaderImageUrl as jest.Mock).mockResolvedValue("image_url");
 
       const response = await GET(req, {
-        params: Promise.resolve({ id: mockSummary.id }),
+        params: Promise.resolve({ uid: mockSummary.uid }),
       });
 
       expect(response.status).toBe(200);
@@ -141,7 +141,7 @@ describe("/api/links/[id]", () => {
       resolveUserId(2);
       const req = new NextRequest(
         new Request(
-          `http://localhost:8080/api/links/${doesNotExistSummary.id}`,
+          `http://localhost:8080/api/links/${doesNotExistSummary.uid}`,
         ),
       );
       (SummaryModel.query().then as jest.Mock).mockReset();
@@ -150,7 +150,7 @@ describe("/api/links/[id]", () => {
       );
 
       const response = await GET(req, {
-        params: Promise.resolve({ id: doesNotExistSummary.id }),
+        params: Promise.resolve({ uid: doesNotExistSummary.uid }),
       });
 
       expect(response.status).toBe(404);

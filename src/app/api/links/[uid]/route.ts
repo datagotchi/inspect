@@ -8,13 +8,13 @@ import { SummaryModel } from "../../models/summaries";
 
 export async function GET(
   req: NextRequest,
-  props: { params: Promise<{ id: string }> },
+  props: { params: Promise<{ uid: string }> },
 ): Promise<NextResponse<SummaryModel | { message: string }>> {
   const params = await props.params;
-  const { id } = params;
+  const { uid } = params;
 
   const summary = await SummaryModel.query()
-    .findOne("summaries.id", id)
+    .findOne("summaries.uid", uid)
     .withGraphJoined("source")
     .withGraphJoined("comments.user")
     .withGraphJoined("reactions");

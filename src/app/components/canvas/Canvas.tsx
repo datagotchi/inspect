@@ -40,7 +40,8 @@ export function Canvas({
 
   useEffect(() => {
     const svgEl = svgRef.current;
-    if (!svgEl) return;
+    if (!svgEl || (selections && selections.svg && selections.zoomGroup))
+      return;
 
     const svg = d3.select(svgEl).attr("viewBox", `0 0 ${width} ${height}`);
 
@@ -88,6 +89,7 @@ export function Canvas({
     activeViewport.y,
     activeViewport.k,
     onViewportChange,
+    selections,
   ]);
 
   return (
