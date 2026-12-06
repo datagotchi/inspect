@@ -5,7 +5,7 @@ import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Fact, Insight, InsightEvidence } from "../types";
 import FactsTable from "./FactsTable";
 import { getDisabledInsightIds } from "../functions";
-import { doAddCitationsToOtherInsights } from "../insights/[uid]/functions";
+import { doAddCitationsToOtherInsights } from "../insights/[id]/functions";
 import { GetLinksResponse } from "../api/links/route";
 import {
   Modal,

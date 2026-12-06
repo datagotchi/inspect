@@ -5,8 +5,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import { NoteModel, FieldValueModel } from "@/app/api/models/fieldnotes";
-import { getAuthUser } from "@/app/functions";
+import { NoteModel, FieldValueModel } from "@/api/models/fieldnotes";
+import { getAuthUser } from "@/functions";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -96,7 +96,7 @@ export async function PATCH(
     const noteId = parseInt(id, 10);
     const changes = await req.json();
 
-    // 1. Filter allowed note field updates (text only; updated_at is handled automatically by $beforeUpdate hook)
+    // 1. Filter allowed note field updates
     const allowedUpdates: { text?: string } = {};
     if (changes.text !== undefined) allowedUpdates.text = changes.text;
 

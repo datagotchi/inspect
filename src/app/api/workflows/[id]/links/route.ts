@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   WorkflowNodeLinkOJSModel,
   WorkflowNodeOJSModel,
-} from "@/app/api/models/workflows";
+} from "@/api/models/workflows";
 
 export async function POST(
   req: Request,
@@ -10,9 +10,9 @@ export async function POST(
 ) {
   try {
     const { id: workflowId } = await params;
-    const { parent_id, child_id } = await req.json();
+    const { from_id, to_id } = await req.json();
 
-    if (!parent_id || !child_id) {
+    if (!from_id || !to_id) {
       console.warn(
         "[POST /links] Validation failed: Missing parent_id or child_id",
       );
@@ -22,7 +22,7 @@ export async function POST(
       );
     }
 
-    if (parent_id === child_id) {
+    if (from_id === to_id) {
       console.warn("[POST /links] Validation failed: Node self-link attempt");
       return NextResponse.json(
         { error: "Cannot link a node to itself" },
@@ -32,7 +32,7 @@ export async function POST(
 
     // Verify both nodes belong to this workflow
     const nodes = await WorkflowNodeOJSModel.query()
-      .whereIn("id", [parent_id, child_id])
+      .whereIn("id", [from_id, to_id])
       .andWhere("workflow_id", Number(workflowId));
 
     if (nodes.length !== 2) {
@@ -47,8 +47,8 @@ export async function POST(
 
     // Check for existing link
     const existingLink = await WorkflowNodeLinkOJSModel.query().findOne({
-      parent_id,
-      child_id,
+      parent_id: from_id,
+      child_id: to_id,
       workflow_id: Number(workflowId),
     });
 
@@ -58,8 +58,8 @@ export async function POST(
 
     // Insert new link INCLUDING workflow_id
     const newLink = await WorkflowNodeLinkOJSModel.query().insertAndFetch({
-      parent_id,
-      child_id,
+      from_id,
+      to_id,
       workflow_id: Number(workflowId), // 👈 FIXED: Added workflow_id here!
     });
 

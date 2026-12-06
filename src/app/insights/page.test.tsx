@@ -1,60 +1,91 @@
-/**
- * @jest-environment node
- */
-import InsightsPage from "./page";
+/** @jest-environment node */
+
+import React from "react";
+import { NextRequest } from "next/server";
+import { cookies, headers } from "next/headers";
+
+import InsightPage from "./page";
 import { getInsights } from "./functions";
-import { getUserFromServer } from "../OJS-SSR-functions";
-
-jest.mock("./functions", () => ({
-  getInsights: jest.fn(),
-}));
-
-jest.mock("../OJS-SSR-functions", () => ({
-  getUserFromServer: jest.fn(),
-}));
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
+import { getAuthUser } from "../functions";
 
 jest.mock("next/headers", () => ({
   cookies: jest.fn(),
   headers: jest.fn(),
 }));
 
+jest.mock("./functions", () => ({
+  getInsights: jest.fn(),
+}));
+
+jest.mock("@/api/users/[id]/route", () => ({
+  GET: jest.fn(),
+}));
+
+jest.mock("../functions", () => ({
+  getAuthUser: jest.fn(),
+}));
+
+jest.mock("./ClientSidePage", () => {
+  return function MockClientSidePage() {
+    return null;
+  };
+});
+
 describe("InsightsPage", () => {
+  const mockUser = { id: "1", name: "Test User" };
+  const mockInsights = [{ id: "1", title: "First Insight" }];
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it("fetches the data before returning a client-side component", async () => {
-    const mockUser = { id: 1, name: "Test User" };
-    const mockInsights = [{ id: 1, title: "Test Insight" }];
+    (headers as jest.Mock).mockResolvedValueOnce({
+      get: jest.fn((key: string) =>
+        key === "x-origin" ? "test-origin" : null,
+      ),
+    });
 
-    (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
-    (getInsights as jest.Mock).mockResolvedValue(mockInsights);
+    (cookies as jest.Mock).mockResolvedValueOnce({
+      get: jest.fn((name: string) =>
+        name === "token" ? { value: "test-token" } : undefined,
+      ),
+    });
 
-    const mockHeaders = {
-      get: jest.fn().mockImplementation((header) => {
-        if (header == "x-origin") return "test-origin";
-        if (header == "x-authUser") return JSON.stringify({ id: mockUser.id });
-      }),
-    };
+    (getAuthUser as jest.Mock).mockResolvedValueOnce({ id: mockUser.id });
 
-    const mockCookies = {
-      get: jest.fn().mockImplementation((cookie) => {
-        if (cookie == "token") return { value: "test-token" };
-      }),
-    };
+    (GETUserFromServer as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: jest.fn().mockResolvedValueOnce(mockUser),
+    });
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("next/headers").headers.mockReturnValue(mockHeaders);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("next/headers").cookies.mockReturnValue(mockCookies);
+    (getInsights as jest.Mock).mockResolvedValueOnce(mockInsights);
 
-    await InsightsPage();
+    const ui = await InsightPage();
 
-    expect(getUserFromServer).toHaveBeenCalledWith(mockUser.id);
+    expect(GETUserFromServer).toHaveBeenCalledWith(
+      new NextRequest("http://localhost:3000"),
+      { params: expect.any(Promise) },
+    );
+
+    const expectedSearchParams = new URLSearchParams(
+      "offset=0&limit=20&parents=true&children=true&evidence=true",
+    );
+    expectedSearchParams.sort();
+
     expect(getInsights).toHaveBeenCalledWith(
       "test-origin",
       "test-token",
-      expect.any(URLSearchParams),
+      expectedSearchParams,
     );
+
+    expect(
+      (ui as React.ReactElement<{ currentUser: unknown; insights: unknown }>)
+        .props,
+    ).toEqual({
+      currentUser: mockUser,
+      insights: mockInsights,
+    });
   });
 });

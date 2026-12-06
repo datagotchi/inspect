@@ -4,10 +4,10 @@
 import { NextRequest } from "next/server";
 
 import { DELETE, DeleteSessionRouteProps } from "./route";
-import { UserLibSqlModel } from "@/app/api/models/users";
+import { UserLibSqlModel } from "@/api/models/users";
 
 // Mock the UserLibSqlModel from the database layer
-jest.mock("@/app/api/models/users", () => ({
+jest.mock("@/api/models/users", () => ({
   UserLibSqlModel: {
     query: jest.fn(),
   },

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { raw } from "objection";
 // 1. Updated import to point to the consolidated models file
-import { FieldModel } from "@/app/api/models/fieldnotes";
+import { FieldModel } from "@/api/models/fieldnotes";
 
 export type GetFieldsResponse = NextResponse<
   FieldModel[] | { statusText: string }

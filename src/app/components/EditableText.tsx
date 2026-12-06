@@ -55,7 +55,7 @@ const EditableText = ({
 
   const updateText = useCallback(
     async (newValue: string, accessToken: string): Promise<void> => {
-      const response = await fetch(`${apiRoot}/${insight.uid}`, {
+      const response = await fetch(`${apiRoot}/${insight.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -81,7 +81,7 @@ const EditableText = ({
         );
       }
     },
-    [apiRoot, insight.uid, fieldName],
+    [apiRoot, insight.id, fieldName],
   );
 
   const cancelEditing = () => {

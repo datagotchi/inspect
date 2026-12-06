@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldModel } from "@/app/api/models/fieldnotes";
+import { FieldModel } from "@/api/models/fieldnotes";
 
 interface RouteParams {
   params: Promise<{ id: string }>;

@@ -5,7 +5,7 @@ import {
   Workflow,
   WorkflowNode,
   WorkflowNodeLink,
-  WorkflowNodeType,
+  NodeType,
   WorkflowNodeMetadataItem,
   WorkflowLinkMetadataItem,
 } from "../types";
@@ -94,7 +94,7 @@ export const deleteWorkflow = async (workflow: Workflow, token: string) =>
       } as FLVResponse;
     });
 
-export const getWorkflowNodeTypes = async (): Promise<WorkflowNodeType[]> => {
+export const getWorkflowNodeTypes = async (): Promise<NodeType[]> => {
   const res = await fetch("/api/workflows/types");
   if (!res.ok) throw new Error("Failed to get workflow node types");
   return await res.json();
@@ -173,7 +173,7 @@ export async function deleteWorkflowNode(
 
 export const createWorkflowLink = async (
   workflowId: number,
-  linkData: { parent_id: number; child_id: number },
+  linkData: { from_id: number; to_id: number },
   token?: string,
 ): Promise<WorkflowNodeLink | null> => {
   try {

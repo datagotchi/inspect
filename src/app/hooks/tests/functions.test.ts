@@ -12,42 +12,42 @@ import {
 } from "../functions";
 
 describe("parseSummaryUid", () => {
-  it("should parse the UID from a /links URL", () => {
+  it("should parse the ID from a /links URL", () => {
     const url = "https://example.com/links/abc123";
-    const uid = parseSummaryUid(url);
-    expect(uid).toBe("abc123");
+    const id = parseSummaryUid(url);
+    expect(id).toBe("abc123");
   });
 
   it("should return undefined for an invalid URL", () => {
     const url = "https://example.com/invalid/abc123";
-    let uid;
+    let id;
     try {
-      uid = parseSummaryUid(url);
+      id = parseSummaryUid(url);
     } catch (err) {
       // eslint-disable-next-line jest/no-conditional-expect
       expect(err).toBeTruthy();
     }
-    expect(uid).toBeUndefined();
+    expect(id).toBeUndefined();
   });
 });
 
 describe("parseInsightUid", () => {
-  it("should parse the UID from an /insights URL", () => {
+  it("should parse the ID from an /insights URL", () => {
     const url = "https://example.com/insights/xyz789";
-    const uid = parseInsightUid(url);
-    expect(uid).toBe("xyz789");
+    const id = parseInsightUid(url);
+    expect(id).toBe("xyz789");
   });
 
   it("should return undefined for an invalid URL", () => {
     const url = "https://example.com/invalid/xyz789";
-    let uid;
+    let id;
     try {
-      uid = parseInsightUid(url);
+      id = parseInsightUid(url);
     } catch (err) {
       // eslint-disable-next-line jest/no-conditional-expect
       expect(err).toBeTruthy();
     }
-    expect(uid).toBeUndefined();
+    expect(id).toBeUndefined();
   });
 });
 

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useWorkflowContext } from "@/app/contexts/WorkflowContext";
+import { useWorkflowContext } from "@/contexts/WorkflowContext";
 
 export function WorkflowNameEditor() {
   const { workflow, setWorkflow } = useWorkflowContext();

@@ -1,24 +1,44 @@
 import React from "react";
-import { cookies, headers } from "next/headers";
+import { NextRequest } from "next/server";
+import { headers } from "next/headers";
 
-import { getInsights } from "./functions";
 import ClientSidePage from "./ClientSidePage";
-import { getUserFromServer } from "../OJS-SSR-functions";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import { getAuthUser } from "../functions";
+import { GET as GETInsights } from "@/api/insights/route";
 
 const InsightsPage = async (): Promise<React.JSX.Element> => {
-  const origin = (await headers()).get("x-origin") || "";
-  const tokenCookie = (await cookies()).get("token");
-  const token = tokenCookie ? tokenCookie.value : undefined;
-
   const authUser = await getAuthUser(headers);
-  const currentUser = authUser ? await getUserFromServer(authUser.id!) : null;
+  if (!authUser?.id) {
+    return <div>No insights available</div>;
+  }
 
-  const insightSearchParams = new URLSearchParams(
-    "offset=0&limit=20&parents=true&children=true&evidence=true",
+  const requestHeaders = new Headers(await headers());
+
+  const userResponse = await GETUserFromServer(
+    new NextRequest("http://localhost:3000", { headers: requestHeaders }),
+    {
+      params: Promise.resolve({ id: String(authUser.id) }),
+    },
   );
-  insightSearchParams.sort();
-  const insights = await getInsights(origin, token, insightSearchParams);
+
+  if (!userResponse.ok) {
+    return <div>No insights available</div>;
+  }
+
+  const currentUser = await userResponse.json();
+
+  const insightsResponse = await GETInsights(
+    new NextRequest("http://localhost:3000/api/insights?offset=0&limit=20", {
+      headers: requestHeaders,
+    }),
+  );
+
+  if (!insightsResponse.ok) {
+    return <div>No insights available</div>;
+  }
+
+  const insights = await insightsResponse.json();
 
   return (
     <ClientSidePage

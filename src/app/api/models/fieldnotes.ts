@@ -1,5 +1,5 @@
 import { Model, QueryBuilder } from "objection";
-import { Field, FieldValue, Note } from "@/app/types";
+import { Field, FieldValue, Note } from "@/types";
 import { LibSqlBaseModel } from "./libsql_models";
 
 // ==========================================
