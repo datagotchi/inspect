@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "@/styles/components/insight-detail-page.module.css";
+import styles from "../../../styles/components/insight-detail-page.module.css";
 import React, { useMemo } from "react";
 import Link from "next/link";
 
@@ -29,10 +29,10 @@ const ClientSidePage = ({
     initialSnapEnabled: true,
   });
 
-  const { selectedIds, activeId, isSelected, clearSelection, toggleSelection } =
+  const { selectedIds, activeId, clearSelection, toggleSelection } =
     useMultiSelect.useMultiSelect<number>();
 
-  // Scoped neighborhood graph: center node + direct parents + direct children
+  // Scoped neighborhood graph: center node + direct connected insights
   const localGraphData = useMemo(() => {
     if (!insight) return [];
 
@@ -44,18 +44,18 @@ const ClientSidePage = ({
 
     if (insight.children && insight.children.length > 0) {
       for (const link of insight.children) {
-        const child = link.childInsight;
-        if (child && child.id && !map.has(child.id)) {
-          map.set(child.id, child);
+        const target = link.childInsight;
+        if (target && target.id && !map.has(target.id)) {
+          map.set(target.id, target);
         }
       }
     }
 
     if (insight.parents && insight.parents.length > 0) {
       for (const link of insight.parents) {
-        const parent = link.parentInsight;
-        if (parent && parent.id && !map.has(parent.id)) {
-          map.set(parent.id, parent);
+        const source = link.parentInsight;
+        if (source && source.id && !map.has(source.id)) {
+          map.set(source.id, source);
         }
       }
     }
@@ -85,8 +85,8 @@ const ClientSidePage = ({
   }
 
   const citationCount = insight.evidence?.length ?? 0;
-  const childCount = insight.children?.length ?? 0;
-  const parentCount = insight.parents?.length ?? 0;
+  const connectionCount =
+    (insight.children?.length ?? 0) + (insight.parents?.length ?? 0);
 
   return (
     <CurrentUserContext.Provider value={currentUser}>
@@ -124,9 +124,7 @@ const ClientSidePage = ({
             <div className={styles.insightMeta}>
               <span>{`${citationCount} citation${citationCount === 1 ? "" : "s"}`}</span>
               <span>·</span>
-              <span>{`${parentCount} parent${parentCount === 1 ? "" : "s"}`}</span>
-              <span>·</span>
-              <span>{`${childCount} child${childCount === 1 ? "" : "ren"}`}</span>
+              <span>{`${connectionCount} connection${connectionCount === 1 ? "" : "s"}`}</span>
             </div>
           </header>
 
@@ -139,7 +137,7 @@ const ClientSidePage = ({
               <div>
                 <h2 className={styles.sectionTitle}>Relational Topology</h2>
                 <p className={styles.sectionSubtitle}>
-                  Direct parent and child mind-map connections for this insight
+                  Connected mind-map links for this insight
                 </p>
               </div>
               <GridLockToggle checked={snapEnabled} onChange={setSnapEnabled} />
@@ -159,119 +157,6 @@ const ClientSidePage = ({
               />
             </div>
           </section>
-
-          {/* Relational Lists & Evidence */}
-          <div className={styles.detailsGrid}>
-            <section className={styles.detailSection}>
-              <h3 className={styles.subSectionTitle}>
-                Parents ({parentCount})
-              </h3>
-              {!insight.parents || insight.parents.length === 0 ? (
-                <p className={styles.emptyText}>
-                  No parent insights connected.
-                </p>
-              ) : (
-                <ul className={styles.linkList}>
-                  {insight.parents.map((link) => {
-                    const parent = link.parentInsight;
-                    if (!parent) return null;
-                    const checked = isSelected(parent.id!);
-                    return (
-                      <li
-                        key={link.id || parent.id}
-                        className={styles.linkItem}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleSelection(parent.id!)}
-                          aria-label={`Select ${parent.title || "Untitled Parent"}`}
-                        />
-                        <Link
-                          href={`/insights/${parent.id}`}
-                          className={styles.nodeLink}
-                        >
-                          {parent.title || "Untitled Parent"}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <section className={styles.detailSection}>
-              <h3 className={styles.subSectionTitle}>
-                Children ({childCount})
-              </h3>
-              {!insight.children || insight.children.length === 0 ? (
-                <p className={styles.emptyText}>No child insights connected.</p>
-              ) : (
-                <ul className={styles.linkList}>
-                  {insight.children.map((link) => {
-                    const child = link.childInsight;
-                    if (!child) return null;
-                    const checked = isSelected(child.id!);
-                    return (
-                      <li key={link.id || child.id} className={styles.linkItem}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleSelection(child.id!)}
-                          aria-label={`Select ${child.title || "Untitled Child"}`}
-                        />
-                        <Link
-                          href={`/insights/${child.id}`}
-                          className={styles.nodeLink}
-                        >
-                          {child.title || "Untitled Child"}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <section className={styles.detailSection}>
-              <h3 className={styles.subSectionTitle}>
-                Citations ({citationCount})
-              </h3>
-              {!insight.evidence || insight.evidence.length === 0 ? (
-                <p className={styles.emptyText}>No citations added yet.</p>
-              ) : (
-                <ul className={styles.evidenceList}>
-                  {insight.evidence.map((item, idx) => {
-                    const evidenceId =
-                      typeof item.id === "number" ? item.id : idx;
-                    const checked = isSelected(evidenceId);
-                    return (
-                      <li key={item.id || idx} className={styles.evidenceItem}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleSelection(evidenceId)}
-                          aria-label={`Select citation ${item.summary?.title || evidenceId}`}
-                        />
-                        {item.summary?.url ? (
-                          <a
-                            href={item.summary.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.externalLink}
-                          >
-                            {item.summary.title || item.summary.url}
-                          </a>
-                        ) : (
-                          <span>Citation #{item.id || idx + 1}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
         </div>
       </div>
     </CurrentUserContext.Provider>

@@ -242,26 +242,20 @@ async function collectDeletableDescendantIds(
   const idsToDelete = new Set<number>([rootId]);
   let frontier = [rootId];
 
-  const childIdOf = (link: {
-    child_id?: number;
-    childId?: number;
-  }): number | undefined => link.childId ?? link.child_id;
+  const toIdOf = (link: { to_id?: number }): number | undefined => link.to_id;
 
-  const parentIdOf = (link: {
-    parent_id?: number;
-    parentId?: number;
-  }): number | undefined => link.parentId ?? link.parent_id;
+  const fromIdOf = (link: { from_id?: number }): number | undefined =>
+    link.from_id;
 
   while (frontier.length > 0) {
-    // where/select need raw DB column names; result rows may be camelCase.
     const childLinks = (await InsightLinkModel.query()
-      .whereIn("parent_id", frontier)
-      .select("child_id")) as Array<{ child_id?: number; childId?: number }>;
+      .whereIn("from_id", frontier)
+      .select("to_id")) as Array<{ to_id?: number }>;
 
     const candidateIds = [
       ...new Set(
         childLinks
-          .map((link) => childIdOf(link))
+          .map((link) => toIdOf(link))
           .filter((id): id is number => typeof id === "number")
           .filter((id) => !idsToDelete.has(id)),
       ),
@@ -272,18 +266,16 @@ async function collectDeletableDescendantIds(
     }
 
     const parentLinks = (await InsightLinkModel.query()
-      .whereIn("child_id", candidateIds)
-      .select("child_id", "parent_id")) as Array<{
-      child_id?: number;
-      childId?: number;
-      parent_id?: number;
-      parentId?: number;
+      .whereIn("to_id", candidateIds)
+      .select("to_id", "from_id")) as Array<{
+      to_id?: number;
+      from_id?: number;
     }>;
 
     const parentsByChild = new Map<number, number[]>();
     for (const link of parentLinks) {
-      const childId = childIdOf(link);
-      const parentId = parentIdOf(link);
+      const childId = toIdOf(link);
+      const parentId = fromIdOf(link);
       if (typeof childId !== "number" || typeof parentId !== "number") {
         continue;
       }

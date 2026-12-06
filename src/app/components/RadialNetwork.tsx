@@ -36,6 +36,8 @@ type SimNode = d3.SimulationNodeDatum & {
   insight: Insight;
   depth: number;
   hasChildren: boolean;
+  cardWidth: number;
+  cardHeight: number;
 };
 
 type SimLink = d3.SimulationLinkDatum<SimNode> & {
@@ -67,25 +69,34 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
     zoomBy: (factor: number) => void;
     fit: () => void;
   } | null>(null);
+  const syncSelectionRef = useRef<((ids: Set<number>) => void) | null>(null);
+
   const [totalNodeCount, setTotalNodeCount] = useState(0);
   const [size, setSize] = useState({ width: 640, height: 360 });
   const [canZoom, setCanZoom] = useState(false);
+  const [internalSelectedIds, setInternalSelectedIds] = useState<number[]>([]);
   const [editingInsight, setEditingInsight] = useState<Insight | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editTypeId, setEditTypeId] = useState<number | undefined>(undefined);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{
-    insight: Insight;
-    nodeType?: NodeType;
-    depth: number;
-    hasChildren: boolean;
-    left: number;
-    top: number;
-  } | null>(null);
-  const hidePreviewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const effectiveSelectedIds = useMemo(
+    () => (onToggleSelect ? selectedIds : internalSelectedIds),
+    [onToggleSelect, selectedIds, internalSelectedIds],
+  );
+
+  const selectedSet = useMemo(
+    () => new Set<number>(effectiveSelectedIds),
+    [effectiveSelectedIds],
+  );
+
+  const selectedSetRef = useRef<Set<number>>(selectedSet);
+  selectedSetRef.current = selectedSet;
+
+  useEffect(() => {
+    syncSelectionRef.current?.(selectedSet);
+  }, [selectedSet]);
 
   const nodeTypeMap = useMemo(() => {
     const map = new Map<number, NodeType>();
@@ -110,6 +121,9 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
     },
     [onEditInsight],
   );
+
+  const openEditModalRef = useRef(openEditModal);
+  openEditModalRef.current = openEditModal;
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,18 +179,32 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
     [snapEnabled, snapCoordinate, gridSize],
   );
 
-  const handleNodeNavigate = useMemo(
-    () => (insight: Insight) => {
+  const handleNodeSelect = useCallback(
+    (insight: Insight) => {
+      if (typeof insight.id === "number") {
+        const nextSet = new Set<number>(selectedSetRef.current);
+        if (nextSet.has(insight.id)) {
+          nextSet.delete(insight.id);
+        } else {
+          nextSet.add(insight.id);
+        }
+        syncSelectionRef.current?.(nextSet);
+
+        if (onToggleSelect) {
+          onToggleSelect(insight.id);
+        } else {
+          setInternalSelectedIds(Array.from(nextSet));
+        }
+      }
       if (onNodeClick) {
         onNodeClick(insight);
-        return;
-      }
-      if (insight.id) {
-        router.push(`/insights/${insight.id}`);
       }
     },
-    [onNodeClick, router],
+    [onToggleSelect, onNodeClick],
   );
+
+  const handleNodeSelectRef = useRef(handleNodeSelect);
+  handleNodeSelectRef.current = handleNodeSelect;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -209,7 +237,7 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
     if (!data || data.length === 0) {
       setTotalNodeCount(0);
       setCanZoom(false);
-      setPreview(null);
+      syncSelectionRef.current = null;
       zoomApiRef.current = null;
       d3.select(svgEl).selectAll("*").remove();
       return;
@@ -260,6 +288,43 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
           )),
     );
 
+    const area = width * height;
+    const density = Math.sqrt(area / Math.max(insightsData.length, 1));
+    const baseCardWidth = clamp(
+      Math.max(210, density * 0.72),
+      210,
+      Math.min(320, width - 32),
+    );
+    const fontSize = 13.5;
+    const lineHeight = fontSize * 1.35;
+    const charsPerLine = Math.max(16, Math.floor((baseCardWidth - 28) / 7.2));
+
+    const computeCardDimensions = (rawTitle: string | undefined) => {
+      const text = (rawTitle || "Untitled").trim() || "Untitled";
+      const words = text.split(/\s+/);
+      let lines = 1;
+      let currentLen = 0;
+
+      for (const word of words) {
+        const wordLen = Math.min(word.length, charsPerLine);
+        if (currentLen === 0) {
+          currentLen = wordLen;
+        } else if (currentLen + 1 + wordLen <= charsPerLine) {
+          currentLen += 1 + wordLen;
+        } else {
+          lines += 1;
+          currentLen = wordLen;
+        }
+        if (word.length > charsPerLine) {
+          lines += Math.floor((word.length - 1) / charsPerLine);
+          currentLen = ((word.length - 1) % charsPerLine) + 1;
+        }
+      }
+
+      const cardHeight = Math.max(54, Math.ceil(lines * lineHeight + 24));
+      return { text, cardWidth: baseCardWidth, cardHeight, fontSize };
+    };
+
     const nodes: SimNode[] = [];
     const nodeById = new Map<number, SimNode>();
     const links: SimLink[] = [];
@@ -273,11 +338,20 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         insight.children &&
         insight.children.some((link) => !!resolveChild(link))
       );
+      const nodeType =
+        insight.type !== undefined ? nodeTypeMap.get(insight.type) : undefined;
+      const displayTitle = nodeType?.icon
+        ? `${nodeType.icon} ${insight.title || "Untitled"}`
+        : insight.title;
+      const dims = computeCardDimensions(displayTitle);
+
       const node: SimNode = {
         id: insight.id,
         insight,
         depth,
         hasChildren,
+        cardWidth: dims.cardWidth,
+        cardHeight: dims.cardHeight,
       };
       nodes.push(node);
       nodeById.set(insight.id, node);
@@ -330,55 +404,27 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       return;
     }
 
-    const area = width * height;
-    const density = Math.sqrt(area / Math.max(nodes.length, 1));
-    const isCompact = width < 520 || nodes.length > 14;
-    const cardWidth = clamp(
-      density * (isCompact ? 0.48 : 0.58),
-      isCompact ? 132 : 152,
-      isCompact ? 176 : 200,
-    );
-    const cardHeight = clamp(
-      cardWidth * 0.44,
-      isCompact ? 58 : 66,
-      isCompact ? 78 : 88,
-    );
-
-    const collideRadius = Math.hypot(cardWidth, cardHeight) / 2 + 10;
+    const avgCardWidth =
+      nodes.reduce((sum, n) => sum + n.cardWidth, 0) / nodes.length;
+    const avgCardHeight =
+      nodes.reduce((sum, n) => sum + n.cardHeight, 0) / nodes.length;
+    const avgRadius = Math.hypot(avgCardWidth, avgCardHeight) / 2 + 14;
     const linkDistance = Math.max(
-      collideRadius * 1.55,
-      clamp(density * 0.55, 90, 170),
+      avgRadius * 1.65,
+      clamp(density * 0.6, 110, 190),
     );
-    const chargeStrength = -clamp(area / (nodes.length * 7.5), 90, 380);
-
-    const titleType = (raw: string | undefined) => {
-      const text = (raw || "Untitled").trim() || "Untitled";
-      const len = text.length;
-      const availW = cardWidth - 28;
-      const availH = cardHeight - 22;
-      const targetLines = len <= 22 ? 1 : len <= 48 ? 2 : 3;
-      const charsPerLine = Math.max(10, Math.ceil(len / targetLines));
-      const fromWidth = availW / (charsPerLine * 0.52);
-      const fromHeight = availH / (targetLines * 1.28);
-      const fontSize = clamp(Math.min(fromWidth, fromHeight), 12.5, 16);
-      const lengthClass =
-        len <= 22
-          ? styles.nodeTitleShort
-          : len <= 48
-            ? styles.nodeTitleMedium
-            : styles.nodeTitleLong;
-      return { text, fontSize, lengthClass, targetLines };
-    };
+    const chargeStrength = -clamp(area / (nodes.length * 6.5), 110, 420);
 
     const aspect = width / Math.max(height, 1);
     const cols = Math.max(1, Math.ceil(Math.sqrt(nodes.length * aspect)));
     const rows = Math.max(1, Math.ceil(nodes.length / cols));
-    const marginX = cardWidth * 0.4 + 12;
-    const marginY = cardHeight * 0.4 + 12;
-    const usableW = Math.max(width - marginX * 2, cardWidth);
-    const usableH = Math.max(height - marginY * 2, cardHeight);
+    const marginX = avgCardWidth * 0.5 + 16;
+    const marginY = avgCardHeight * 0.5 + 16;
+    const usableW = Math.max(width - marginX * 2, avgCardWidth);
+    const usableH = Math.max(height - marginY * 2, avgCardHeight);
     const stepX = cols === 1 ? 0 : usableW / (cols - 1 || 1);
     const stepY = rows === 1 ? 0 : usableH / (rows - 1 || 1);
+
     nodes.forEach((node, index) => {
       const col = index % cols;
       const row = Math.floor(index / cols);
@@ -416,9 +462,6 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         if (event.type === "wheel") return true;
         if (isNodeEventTarget(event.target)) return false;
         return !event.ctrlKey && event.button === 0;
-      })
-      .on("start", () => {
-        setPreview(null);
       })
       .on("zoom", (event) => {
         zoomGroup.attr("transform", event.transform);
@@ -460,7 +503,7 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       .data(nodes)
       .join("g")
       .attr("class", (d) =>
-        selectedSet.has(d.id)
+        selectedSetRef.current.has(d.id)
           ? `${styles.networkNode} ${styles.nodeFocused}`
           : styles.networkNode,
       )
@@ -483,26 +526,43 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       adjacency.get(targetId)!.add(sourceId);
     }
 
-    const clearFocus = () => {
-      nodeLayer.classed(styles.nodeDimmed, false);
-      nodeLayer.classed(styles.nodeFocused, (d) => selectedSet.has(d.id));
-      linkLayer.classed(styles.linkDimmed, false);
-      linkLayer.classed(styles.linkFocused, false);
-      crossLayer.classed(styles.linkDimmed, false);
-      crossLayer.classed(styles.linkFocused, false);
-    };
+    let hoveredNodeId: number | null = null;
+    let currentSelected: Set<number> = new Set(selectedSetRef.current);
 
-    const focusNode = (id: number) => {
-      const connected = adjacency.get(id) ?? new Set<number>();
-      nodeLayer.classed(
-        styles.nodeDimmed,
-        (n) => n.id !== id && !connected.has(n.id) && !selectedSet.has(n.id),
-      );
+    const syncVisualState = () => {
+      const activeFocusId = hoveredNodeId;
+      const connected =
+        activeFocusId !== null
+          ? (adjacency.get(activeFocusId) ?? new Set<number>())
+          : null;
+
+      nodeLayer.classed(styles.nodeDimmed, (n) => {
+        if (activeFocusId === null) return false;
+        return (
+          n.id !== activeFocusId &&
+          !connected!.has(n.id) &&
+          !currentSelected.has(n.id)
+        );
+      });
+
       nodeLayer.classed(
         styles.nodeFocused,
-        (n) => n.id === id || selectedSet.has(n.id),
+        (n) => n.id === activeFocusId || currentSelected.has(n.id),
       );
+
+      nodeLayer.select(`.${styles.nodeCard}`).each(function (n) {
+        const isSelected = currentSelected.has(n.id);
+        d3.select(this)
+          .style("outline", isSelected ? "3px solid #2563eb" : "none")
+          .style("outline-offset", "2px")
+          .style(
+            "box-shadow",
+            isSelected ? "0 0 0 4px rgba(37, 99, 235, 0.22)" : "none",
+          );
+      });
+
       const isTouching = (l: SimLink) => {
+        if (activeFocusId === null) return false;
         const s =
           typeof l.source === "object"
             ? (l.source as SimNode).id
@@ -511,99 +571,37 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
           typeof l.target === "object"
             ? (l.target as SimNode).id
             : Number(l.target);
-        return s === id || t === id;
+        return s === activeFocusId || t === activeFocusId;
       };
-      linkLayer.classed(styles.linkDimmed, (l) => !isTouching(l));
-      linkLayer.classed(styles.linkFocused, (l) => isTouching(l));
-      crossLayer.classed(styles.linkDimmed, (l) => !isTouching(l));
-      crossLayer.classed(styles.linkFocused, (l) => isTouching(l));
+
+      linkLayer.classed(styles.linkDimmed, (l) =>
+        activeFocusId !== null ? !isTouching(l) : false,
+      );
+      linkLayer.classed(styles.linkFocused, (l) =>
+        activeFocusId !== null ? isTouching(l) : false,
+      );
+      crossLayer.classed(styles.linkDimmed, (l) =>
+        activeFocusId !== null ? !isTouching(l) : false,
+      );
+      crossLayer.classed(styles.linkFocused, (l) =>
+        activeFocusId !== null ? isTouching(l) : false,
+      );
+    };
+
+    syncSelectionRef.current = (nextSet: Set<number>) => {
+      currentSelected = nextSet;
+      syncVisualState();
     };
 
     let isDragging = false;
-    let suppressClick = false;
-
-    const cancelHidePreview = () => {
-      if (hidePreviewTimer.current) {
-        clearTimeout(hidePreviewTimer.current);
-        hidePreviewTimer.current = null;
-      }
-    };
-
-    const hidePreview = () => {
-      cancelHidePreview();
-      hidePreviewTimer.current = setTimeout(() => setPreview(null), 60);
-    };
-
-    const showPreviewFor = (d: SimNode) => {
-      if (isDragging || d.x == null || d.y == null) return;
-      cancelHidePreview();
-      const transform = d3.zoomTransform(svgEl);
-      const scale = transform.k;
-      const px = transform.applyX(d.x);
-      const py = transform.applyY(d.y);
-      const halfW = (cardWidth / 2) * scale;
-      const halfH = (cardHeight / 2) * scale;
-      const previewW = Math.min(288, width - 20);
-      const previewH = 148;
-      const gap = 12;
-
-      let left = px + halfW + gap;
-      if (left + previewW > width - 10) {
-        left = px - halfW - gap - previewW;
-      }
-      left = clamp(left, 10, Math.max(10, width - previewW - 10));
-
-      let top = py - previewH * 0.35;
-      if (top + previewH > height - 10) top = height - previewH - 10;
-      if (top < 10) top = 10;
-      if (Math.abs(top + previewH / 2 - py) < halfH) {
-        top = py + halfH + gap;
-        if (top + previewH > height - 10) top = py - halfH - gap - previewH;
-        top = clamp(top, 10, Math.max(10, height - previewH - 10));
-      }
-
-      const nodeType =
-        d.insight.type !== undefined
-          ? nodeTypeMap.get(d.insight.type)
-          : undefined;
-
-      setPreview({
-        insight: d.insight,
-        nodeType,
-        depth: d.depth,
-        hasChildren: d.hasChildren,
-        left,
-        top,
-      });
-    };
-
-    const onNodeActivate = (event: MouseEvent, d: SimNode) => {
-      event.stopPropagation();
-      if (suppressClick) {
-        suppressClick = false;
-        return;
-      }
-      if (
-        (event.shiftKey || event.metaKey || event.ctrlKey) &&
-        onToggleSelect
-      ) {
-        onToggleSelect(d.id);
-        return;
-      }
-      if (event.altKey) {
-        openEditModal(d.insight);
-        return;
-      }
-      handleNodeNavigate(d.insight);
-    };
 
     nodeLayer
       .append("foreignObject")
       .attr("class", styles.nodeForeign)
-      .attr("width", cardWidth)
-      .attr("height", cardHeight)
-      .attr("x", -cardWidth / 2)
-      .attr("y", -cardHeight / 2)
+      .attr("width", (d) => d.cardWidth)
+      .attr("height", (d) => d.cardHeight)
+      .attr("x", (d) => -d.cardWidth / 2)
+      .attr("y", (d) => -d.cardHeight / 2)
       .style("overflow", "visible")
       .style("pointer-events", "none")
       .append("xhtml:div")
@@ -623,26 +621,32 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         const displayTitle = nodeType?.icon
           ? `${nodeType.icon} ${d.insight.title || "Untitled"}`
           : d.insight.title;
-        const { text, fontSize, lengthClass, targetLines } =
-          titleType(displayTitle);
+        const { text } = computeCardDimensions(displayTitle);
         const card = d3.select(this);
         card
           .style("font-size", `${fontSize}px`)
+          .style("line-height", `${lineHeight}px`)
           .style("font-weight", "600")
           .style("text-align", "left")
           .style("justify-content", "flex-start")
           .style("align-items", "center")
+          .style("height", "auto")
+          .style("min-height", `${d.cardHeight}px`)
+          .style("overflow", "visible")
           .style("pointer-events", "none");
         if (nodeType?.bg_color) {
           card.style("background-color", nodeType.bg_color);
         }
         card
           .append("xhtml:span")
-          .attr("class", `${styles.nodeTitle} ${lengthClass}`)
-          .style("display", "-webkit-box")
-          .style("-webkit-box-orient", "vertical")
-          .style("-webkit-line-clamp", String(targetLines))
-          .style("overflow", "hidden")
+          .attr("class", styles.nodeTitle)
+          .style("display", "block")
+          .style("white-space", "normal")
+          .style("word-break", "break-word")
+          .style("overflow-wrap", "anywhere")
+          .style("text-overflow", "clip")
+          .style("-webkit-line-clamp", "unset")
+          .style("overflow", "visible")
           .style("text-align", "left")
           .style("font-weight", "600")
           .style("width", "100%")
@@ -653,10 +657,10 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
     nodeLayer
       .append("rect")
       .attr("class", styles.nodeHit)
-      .attr("width", cardWidth)
-      .attr("height", cardHeight)
-      .attr("x", -cardWidth / 2)
-      .attr("y", -cardHeight / 2)
+      .attr("width", (d) => d.cardWidth)
+      .attr("height", (d) => d.cardHeight)
+      .attr("x", (d) => -d.cardWidth / 2)
+      .attr("y", (d) => -d.cardHeight / 2)
       .attr("rx", 12)
       .attr("ry", 12)
       .attr("fill", "transparent")
@@ -664,15 +668,18 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       .style("cursor", "pointer");
 
     nodeLayer
-      .on("click", (event, d) => onNodeActivate(event, d))
       .on("mouseenter", (_event, d) => {
-        focusNode(d.id);
-        showPreviewFor(d);
+        if (isDragging || hoveredNodeId === d.id) return;
+        hoveredNodeId = d.id;
+        syncVisualState();
       })
       .on("mouseleave", () => {
-        clearFocus();
-        hidePreview();
+        if (hoveredNodeId === null) return;
+        hoveredNodeId = null;
+        syncVisualState();
       });
+
+    syncVisualState();
 
     const simulation = d3
       .forceSimulation<SimNode>(nodes)
@@ -691,25 +698,25 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         d3
           .forceManyBody<SimNode>()
           .strength(chargeStrength)
-          .distanceMin(collideRadius * 0.8)
+          .distanceMin(avgRadius * 0.85)
           .distanceMax(Math.max(width, height) * 0.55),
       )
       .force(
         "collide",
         d3
           .forceCollide<SimNode>()
-          .radius(collideRadius)
+          .radius((d) => Math.hypot(d.cardWidth, d.cardHeight) / 2 + 14)
           .strength(0.95)
           .iterations(3),
       )
       .force("x", d3.forceX<SimNode>(width / 2).strength(0.045))
       .force("y", d3.forceY<SimNode>(height / 2).strength(0.055))
       .force("bounds", (alpha) => {
-        const padX = cardWidth / 2 + 10;
-        const padY = cardHeight / 2 + 10;
         const strength = 0.45 * alpha;
         for (const node of nodes) {
           if (node.x == null || node.y == null) continue;
+          const padX = node.cardWidth / 2 + 12;
+          const padY = node.cardHeight / 2 + 12;
           if (node.x < padX)
             node.vx = (node.vx ?? 0) + (padX - node.x) * strength;
           if (node.x > width - padX) {
@@ -739,10 +746,10 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
 
       for (const node of nodes) {
         if (node.x == null || node.y == null) continue;
-        minX = Math.min(minX, node.x - cardWidth / 2);
-        minY = Math.min(minY, node.y - cardHeight / 2);
-        maxX = Math.max(maxX, node.x + cardWidth / 2);
-        maxY = Math.max(maxY, node.y + cardHeight / 2);
+        minX = Math.min(minX, node.x - node.cardWidth / 2);
+        minY = Math.min(minY, node.y - node.cardHeight / 2);
+        maxX = Math.max(maxX, node.x + node.cardWidth / 2);
+        maxY = Math.max(maxY, node.y + node.cardHeight / 2);
       }
 
       if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
@@ -826,15 +833,11 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       applyPositions();
     });
 
-    simulation.on("end", () => {
-      fitToViewport(true);
-    });
-
     const drag = d3
       .drag<SVGGElement, SimNode>()
       .clickDistance(8)
       .on("start", (event, d) => {
-        suppressClick = false;
+        isDragging = false;
         if (!event.active) simulation.alphaTarget(0.2).restart();
         d.fx = d.x != null ? applySnap(d.x) : d.x;
         d.fy = d.y != null ? applySnap(d.y) : d.y;
@@ -842,9 +845,8 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
       .on("drag", (event, d) => {
         if (!isDragging) {
           isDragging = true;
-          suppressClick = true;
-          setPreview(null);
-          clearFocus();
+          hoveredNodeId = null;
+          syncVisualState();
         }
         d.fx = applySnap(event.x);
         d.fy = applySnap(event.y);
@@ -859,10 +861,14 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
         }
         d.fx = null;
         d.fy = null;
-        if (wasDragging) {
-          window.setTimeout(() => {
-            suppressClick = false;
-          }, 0);
+
+        if (!wasDragging) {
+          const src = event.sourceEvent as MouseEvent | undefined;
+          if (src?.altKey) {
+            openEditModalRef.current(d.insight);
+          } else {
+            handleNodeSelectRef.current(d.insight);
+          }
         }
       });
 
@@ -877,26 +883,14 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
 
     return () => {
       simulation.stop();
-      clearFocus();
-      cancelHidePreview();
-      setPreview(null);
+      hoveredNodeId = null;
+      syncSelectionRef.current = null;
       zoomApiRef.current = null;
       setCanZoom(false);
       svg.on(".zoom", null);
       svg.on("dblclick.fit", null);
     };
-  }, [
-    data,
-    crossLinks,
-    nodeTypeMap,
-    size,
-    handleNodeNavigate,
-    openEditModal,
-    snapEnabled,
-    applySnap,
-    selectedSet,
-    onToggleSelect,
-  ]);
+  }, [data, crossLinks, nodeTypeMap, size, snapEnabled, applySnap]);
 
   const handleZoomIn = () => zoomApiRef.current?.zoomBy(1.28);
   const handleZoomOut = () => zoomApiRef.current?.zoomBy(1 / 1.28);
@@ -927,8 +921,7 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
               } in network`}
         </span>
         <span className={styles.networkHint}>
-          Hover for details · click to open · alt+click to edit type
-          {onToggleSelect ? " · shift/cmd+click to select" : ""}
+          Click to select · alt+click to edit type
         </span>
       </div>
 
@@ -1001,48 +994,6 @@ const RadialNetwork: React.FC<RadialNetworkProps> = ({
               </svg>
             </button>
           </div>
-        )}
-
-        {preview && (
-          <aside
-            className={`${styles.nodePreview}${
-              preview.depth === 0 ? ` ${styles.nodePreviewRoot}` : ""
-            }`}
-            style={{ left: preview.left, top: preview.top }}
-            aria-hidden
-          >
-            {preview.nodeType && (
-              <p className="text-[11px] font-semibold text-slate-500 mb-0.5">
-                {preview.nodeType.icon ? `${preview.nodeType.icon} ` : ""}
-                {preview.nodeType.name}
-              </p>
-            )}
-            <p className={styles.nodePreviewTitle}>
-              {preview.insight.title || "Untitled insight"}
-            </p>
-            {preview.insight.description ? (
-              <p className={styles.nodePreviewBody}>
-                {preview.insight.description}
-              </p>
-            ) : (
-              <p className={styles.nodePreviewBodyMuted}>No description yet</p>
-            )}
-            <div className={styles.nodePreviewMeta}>
-              <span>
-                {`${preview.insight.evidence?.length ?? 0} citation${
-                  (preview.insight.evidence?.length ?? 0) === 1 ? "" : "s"
-                }`}
-              </span>
-              <span>
-                {`${preview.insight.children?.length ?? 0} child${
-                  (preview.insight.children?.length ?? 0) === 1 ? "" : "ren"
-                }`}
-              </span>
-              <span className={styles.nodePreviewHint}>
-                Click to open · Alt+click to edit
-              </span>
-            </div>
-          </aside>
         )}
       </div>
 

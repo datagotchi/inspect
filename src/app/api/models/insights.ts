@@ -77,8 +77,8 @@ export class InsightModel extends PostgresBaseModel implements Insight {
                 raw("ih.depth + 1 as depth"),
               )
               .from("insights as child_insights")
-              .join("insight_links as il", "child_insights.id", "il.child_id")
-              .join("insightHierarchy as ih", "il.parent_id", "ih.id")
+              .join("insight_links as il", "child_insights.id", "il.to_id")
+              .join("insightHierarchy as ih", "il.from_id", "ih.id")
               .where(raw("ih.depth < 5")),
           );
         })
@@ -117,7 +117,7 @@ export class InsightModel extends PostgresBaseModel implements Insight {
         modelClass: InsightLinkModel,
         join: {
           from: "insights.id",
-          to: "insight_links.child_id",
+          to: "insight_links.to_id",
         },
       },
       children: {
@@ -125,7 +125,7 @@ export class InsightModel extends PostgresBaseModel implements Insight {
         modelClass: InsightLinkModel,
         join: {
           from: "insights.id",
-          to: "insight_links.parent_id",
+          to: "insight_links.from_id",
         },
       },
       reactions: {
@@ -169,8 +169,8 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
   static tableName = "insight_links";
 
   id?: number;
-  parent_id!: number;
-  child_id!: number;
+  from_id!: number;
+  to_id!: number;
   created_at?: string;
 
   parentInsight?: Insight;
@@ -178,11 +178,11 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
 
   static jsonSchema = {
     type: "object",
-    required: ["child_id", "parent_id"],
+    required: ["to_id", "from_id"],
     properties: {
       id: { type: "integer" },
-      child_id: { type: "integer" },
-      parent_id: { type: "integer" },
+      to_id: { type: "integer" },
+      from_id: { type: "integer" },
     },
   };
 
@@ -198,7 +198,7 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
         relation: Model.BelongsToOneRelation,
         modelClass: InsightModel,
         join: {
-          from: "insight_links.parent_id",
+          from: "insight_links.from_id",
           to: "insights.id",
         },
       },
@@ -206,7 +206,7 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
         relation: Model.BelongsToOneRelation,
         modelClass: InsightModel,
         join: {
-          from: "insight_links.child_id",
+          from: "insight_links.to_id",
           to: "insights.id",
         },
       },

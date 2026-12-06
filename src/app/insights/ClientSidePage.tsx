@@ -1,293 +1,129 @@
 "use client";
 
-import styles from "../../styles/components/main-insights-page.module.css";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
-import { FLVResponse, Insight, InsightEvidence, User } from "../types";
-import useUser from "../hooks/useUser";
-import SaveLinkDialog, {
-  ServerFunctionInputSchemaForSavedLinks,
-} from "../components/SaveLinkDialog";
-import InsightModal from "../components/InsightModal";
-import FloatingActionMenu from "../components/FloatingActionMenu";
-import CurrentUserContext from "../contexts/CurrentUserContext";
-import { createLink } from "../hooks/functions";
-import { createInsights } from "../components/InsightsAPI";
-import {
-  addCitationsToInsight,
-  createInsightFromCitations,
-} from "../components/SelectedCitationsAPI";
+import { Insight, User } from "@/types";
+import InfiniteScrollLoader from "@/components/InfiniteScrollLoader";
 
-const ClientSidePage = ({
-  insights,
-  currentUser,
-}: {
+const DEFAULT_PAGE_SIZE = 20;
+
+interface ClientSidePageProps {
   insights: Insight[];
   currentUser: User | null;
-}): React.JSX.Element => {
-  const router = useRouter();
-  const { token } = useUser();
-  const [liveData, setLiveData] = useState(insights);
-  const [query, setQuery] = useState("");
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isSaveLinkDialogOpen, setIsSaveLinkDialogOpen] = useState(false);
+}
 
-  const handleCreateInsight = useCallback(
-    async (title: string) => {
-      if (!token) {
-        throw new Error("Please log in to create an insight.");
-      }
-
-      const responses = await createInsights(
-        {
-          insights: [{ title, citations: [] } as unknown as Insight],
-        },
-        token,
-      );
-      const newInsights = responses.flatMap((r) => r.facts as Insight[]);
-      setLiveData((prev) => [...newInsights, ...prev]);
-
-      const created = newInsights[0];
-      if (created?.id) {
-        router.push(`/insights/${created.id}`);
-        return;
-      }
-
-      router.refresh();
-    },
-    [token, router],
+const ClientSidePage = ({
+  insights: initialInsights,
+  currentUser,
+}: ClientSidePageProps): React.JSX.Element => {
+  const [insights, setInsights] = useState<Insight[] | undefined>(
+    initialInsights,
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [origin, setOrigin] = useState("");
 
-  const createLinkAndAddToInsights = useCallback(
-    async (input: ServerFunctionInputSchemaForSavedLinks): Promise<void> => {
-      if (!token) {
-        throw new Error("Authentication token is required");
-      }
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
-      const responses: FLVResponse[] = [];
-      const link = await createLink(input.url!, token);
+  // Keep local list in sync if server props refresh
+  useEffect(() => {
+    setInsights(initialInsights);
+  }, [initialInsights]);
 
-      if (input.newInsightName) {
-        const response = await createInsightFromCitations(
-          input.newInsightName,
-          [{ summary_id: link.id } as InsightEvidence],
-          token,
-        );
-        responses.push(response);
-      }
-
-      if (input.selectedInsights && input.selectedInsights.length > 0) {
-        await Promise.all(
-          input.selectedInsights.map(async (insight) => {
-            await addCitationsToInsight(
-              {
-                insight,
-                evidence: [{ summary_id: link.id } as InsightEvidence],
-              },
-              token,
-            );
-            responses.push({ action: 0, facts: [insight] });
-          }),
-        );
-      }
-
-      responses.forEach((response) => {
-        if (response.action === 1) {
-          setLiveData((prev) => [...(response.facts as Insight[]), ...prev]);
-        } else if (response.action === 0) {
-          setLiveData((prev) =>
-            prev.map((insight) => {
-              const updated = response.facts.find(
-                (f) => f.id === insight.id,
-              ) as Insight | undefined;
-              return updated ? { ...insight, ...updated } : insight;
-            }),
-          );
-        }
+  const fetchMoreInsights = useCallback(
+    async (offset: number): Promise<Insight[] | undefined> => {
+      const params = new URLSearchParams({
+        offset: String(offset),
+        limit: String(DEFAULT_PAGE_SIZE),
       });
 
-      router.refresh();
+      const trimmedQuery = searchQuery.trim();
+      if (trimmedQuery.length > 0) {
+        params.set("query", trimmedQuery);
+      }
+
+      const baseUrl = origin || "";
+      const response = await fetch(
+        `${baseUrl}/api/insights?${params.toString()}`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      if (!response.ok) {
+        return undefined;
+      }
+
+      const payload = await response.json();
+      return Array.isArray(payload) ? (payload as Insight[]) : undefined;
     },
-    [token, router],
+    [origin, searchQuery],
   );
 
-  const filteredInsights = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return liveData;
-    return liveData.filter((insight) =>
-      (insight.title || "").toLowerCase().includes(q),
-    );
-  }, [liveData, query]);
-
-  const loggedIn = !!currentUser;
+  // Notice: InfiniteScrollLoader's prop types are currently typed for Fact[] /
+  // Dispatch<SetStateAction<Fact[] | undefined>>—cast or generalize InfiniteScrollLoader
+  // if strict TypeScript flags Insight[] vs Fact[].
+  const loaderData = (insights ?? []) as unknown as Parameters<
+    typeof InfiniteScrollLoader
+  >[0]["data"];
+  const loaderSetData = setInsights as unknown as Parameters<
+    typeof InfiniteScrollLoader
+  >[0]["setData"];
+  const loaderGetData = fetchMoreInsights as unknown as NonNullable<
+    Parameters<typeof InfiniteScrollLoader>[0]["getDataFunction"]
+  >;
 
   return (
-    <div className={styles.pageContainer}>
-      <div className={styles.mainContent}>
-        <header className={styles.pageIntro}>
-          <div className={styles.pageIntroText}>
-            <p className={styles.pageEyebrow}>Workspace</p>
-            <h1 className={styles.pageTitle}>My Insights</h1>
-            <p className={styles.pageSubtitle}>
-              {liveData.length === 0
-                ? "Capture ideas, links, and evidence in one place."
-                : `${liveData.length} insight${liveData.length === 1 ? "" : "s"} ready to explore.`}
-            </p>
-          </div>
-
-          <div className={styles.toolbar}>
-            <div className={styles.toolbarSearchRow}>
-              <label className={styles.searchField}>
-                <span className={styles.srOnly}>Search insights</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search insights…"
-                  className={styles.searchInput}
-                />
-              </label>
-            </div>
-          </div>
-        </header>
-
-        <CurrentUserContext.Provider value={currentUser}>
-          <section className={styles.listSection} aria-label="Insights list">
-            {filteredInsights.length === 0 ? (
-              <div className={styles.emptyState}>
-                <h2 className={styles.emptyTitle}>
-                  {query ? "No matches" : "No insights yet"}
-                </h2>
-                <p className={styles.emptyCopy}>
-                  {query
-                    ? "Try a different search, or clear the filter."
-                    : loggedIn
-                      ? "Tap + to create an insight or save a link."
-                      : "Log in to start building your insight network."}
-                </p>
-                {query && (
-                  <button
-                    type="button"
-                    className={styles.emptyAction}
-                    onClick={() => setQuery("")}
-                  >
-                    Clear search
-                  </button>
-                )}
-              </div>
-            ) : (
-              <ul className={styles.insightGrid}>
-                {filteredInsights.map((insight) => {
-                  const citationCount = insight.evidence?.length ?? 0;
-                  const childCount = insight.children?.length ?? 0;
-                  return (
-                    <li key={insight.id} className={styles.insightCard}>
-                      <Link
-                        href={`/insights/${insight.id}`}
-                        className={styles.insightCardLink}
-                      >
-                        <div className={styles.insightCardBody}>
-                          <h2 className={styles.insightCardTitle}>
-                            {insight.title || "Untitled insight"}
-                          </h2>
-                          {insight.description && (
-                            <p className={styles.insightCardDesc}>
-                              {insight.description}
-                            </p>
-                          )}
-                        </div>
-                        <div className={styles.insightCardMeta}>
-                          <span>
-                            {`${citationCount} citation${citationCount === 1 ? "" : "s"}`}
-                          </span>
-                          <span>
-                            {`${childCount} child${childCount === 1 ? "" : "ren"}`}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
-          {loggedIn && (
-            <FloatingActionMenu
-              actions={[
-                {
-                  id: "create",
-                  label: "Create insight",
-                  icon: (
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path
-                        d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                  ),
-                  onClick: () => setIsCreateDialogOpen(true),
-                },
-                {
-                  id: "save-link",
-                  label: "Save link",
-                  icon: (
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path
-                        d="M10 13a5 5 0 0 0 7.54.54l1.92-1.92a5 5 0 0 0-7.07-7.07L10.7 6.2"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M14 11a5 5 0 0 0-7.54-.54L4.54 12.38a5 5 0 0 0 7.07 7.07L13.3 17.8"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ),
-                  onClick: () => setIsSaveLinkDialogOpen(true),
-                },
-              ]}
-            />
+    <main>
+      <header>
+        <div>
+          <h1>Variable Mind Maps</h1>
+          {currentUser && (
+            <span>Signed in as {currentUser.email || currentUser.id}</span>
           )}
+        </div>
 
-          <InsightModal
-            isOpen={isCreateDialogOpen}
-            onClose={() => setIsCreateDialogOpen(false)}
-            onCreate={handleCreateInsight}
+        <div>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search variable or concept..."
+            aria-label="Search variable or concept"
           />
+        </div>
+      </header>
 
-          <SaveLinkDialog
-            id="save-link-dialog"
-            isOpen={isSaveLinkDialogOpen}
-            onClose={() => setIsSaveLinkDialogOpen(false)}
-            potentialInsightsFromServer={liveData.filter((insight) => {
-              const ownerId =
-                insight.user_id ??
-                (insight as Insight & { userId?: number }).userId;
-              return ownerId === currentUser?.id;
-            })}
-            onSubmit={createLinkAndAddToInsights}
-          />
-        </CurrentUserContext.Provider>
-      </div>
-    </div>
+      <InfiniteScrollLoader
+        data={loaderData}
+        setData={loaderSetData}
+        getDataFunction={loaderGetData}
+        limit={DEFAULT_PAGE_SIZE}
+      >
+        <section>
+          {insights && insights.length > 0 ? (
+            <ul>
+              {insights.map((item) => (
+                <li key={item.id}>
+                  <Link href={`/insights/${item.id}`}>
+                    <h2>{item.title || `Insight #${item.id}`}</h2>
+                  </Link>
+                  {item.description && <p>{item.description}</p>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No variable mind maps found.</p>
+          )}
+        </section>
+      </InfiniteScrollLoader>
+    </main>
   );
 };
 

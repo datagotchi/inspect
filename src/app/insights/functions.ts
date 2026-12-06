@@ -1,53 +1,51 @@
-import { GetInsightsRouteResponse as GetInsightsRouteResponse } from "../api/insights/route";
-import { Insight, Link } from "../types";
+export interface GraphExpressionOptions {
+  includeParents: boolean;
+  includeChildren: boolean;
+  includeEvidence: boolean;
+  includeNodeType: boolean;
+}
 
-export const getInsights = async (
-  origin: string,
-  token?: string,
-  queryParams?: URLSearchParams,
-): Promise<Insight[] | boolean> => {
-  if (token) {
-    const insightsApiUrl = `${origin}/api/insights${queryParams ? "?" + queryParams.toString() : ""}`;
+export function parseBooleanParam(value: string | null): boolean {
+  if (!value) return false;
+  return ["1", "true", "yes"].includes(value.trim().toLowerCase());
+}
 
-    const response = (await fetch(insightsApiUrl, {
-      headers: {
-        "Content-Type": "application/json",
-        "x-access-token": token,
-      },
-    })) as GetInsightsRouteResponse;
+export function parseBoundedInt(
+  value: string | null,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (value === null || value.trim() === "") return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(parsed)));
+}
 
-    if (response.status == 200) {
-      return (await response.json()) as Insight[];
-    }
+export function escapeLikePattern(input: string): string {
+  return input.replace(/[%_\\]/g, "\\$&");
+}
 
-    // Stale/expired sessions should fall through to the logged-out UI,
-    // not crash the whole page with a runtime error.
-    if (response.status === 401 || response.status === 403) {
-      return false;
-    }
+export function buildGraphExpression({
+  includeParents,
+  includeChildren,
+  includeEvidence,
+  includeNodeType,
+}: GraphExpressionOptions): string {
+  const relations: string[] = [];
 
-    const err = await response.json();
-    throw new Error(
-      `Error fetching insights: ${err.message || err.statusText || ""}`,
-    );
+  if (includeParents) {
+    relations.push("parents.parentInsight");
+  }
+  if (includeChildren) {
+    relations.push("children.childInsight.evidence");
+  }
+  if (includeEvidence) {
+    relations.push("evidence");
+  }
+  if (includeNodeType) {
+    relations.push("nodeType");
   }
 
-  return Promise.resolve(false);
-};
-
-export const getLinks = async (
-  origin: string,
-  token?: string,
-): Promise<Link[]> => {
-  const response = await fetch(`${origin}/api/links`, {
-    headers: {
-      "Content-Type": "application/json",
-      "x-access-token": token ?? "",
-    },
-  });
-  if (response.status == 200) {
-    return (await response.json()) as Link[];
-  } else {
-    throw new Error((await response.json()).message);
-  }
-};
+  return `[${relations.join(", ")}]`;
+}

@@ -69,8 +69,8 @@ export type InsightEvidence = EvidenceRecord & {
 
 export type InsightLink = {
   id?: number;
-  child_id: number;
-  parent_id: number;
+  to_id: number;
+  from_id: number;
 
   parentInsight?: Insight;
   childInsight?: Insight;
