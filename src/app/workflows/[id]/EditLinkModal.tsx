@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { WorkflowLinkMetadataItem, WorkflowNodeLink } from "@/app/types";
-import {
-  getLinkMetadata,
-  saveLinkMetadata,
-} from "@/app/workflows/WorkflowsAPI";
+import { WorkflowLinkMetadataItem, WorkflowNodeLink } from "@/types";
+import { getLinkMetadata, saveLinkMetadata } from "@/workflows/WorkflowsAPI";
 import { MetadataFieldsEditor } from "./MetadataFieldsEditor";
 
 interface EditLinkModalProps {
@@ -79,7 +76,7 @@ export function EditLinkModal({
             Link Configuration #{link.id}
           </h3>
           <p style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-            Parent Node ({link.parent_id}) → Child Node ({link.child_id})
+            Parent Node ({link.from_id}) → Child Node ({link.to_id})
           </p>
         </div>
 

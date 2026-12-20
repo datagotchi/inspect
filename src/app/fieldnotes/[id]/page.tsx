@@ -1,6 +1,6 @@
 import React from "react";
 
-import { NoteModel, FieldModel } from "@/app/api/models/fieldnotes";
+import { NoteModel, FieldModel } from "@/api/models/fieldnotes";
 import ClientSidePage from "./ClientSidePage";
 
 interface PageProps {

@@ -27,7 +27,6 @@ const mockFacts = [
     updated_at: "01/01/2023",
     reactions: [],
     comments: [],
-    uid: "1",
   },
   {
     id: 2,
@@ -35,7 +34,6 @@ const mockFacts = [
     updated_at: "01/02/2023",
     reactions: [],
     comments: [],
-    uid: "2",
   },
 ];
 

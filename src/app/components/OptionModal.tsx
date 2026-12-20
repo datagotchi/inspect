@@ -22,7 +22,7 @@ interface Props {
   ) => Promise<void> | void;
 }
 
-export function CreateModal({
+export function OptionModal({
   isOpen,
   title,
   inputLabel,

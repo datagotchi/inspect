@@ -103,7 +103,7 @@ export const doAddCitationsToOtherInsights = async (
     { citations: citationsToRemove },
     token,
   );
-  // only return deleteResponse because this function is called on the /insights/uid page of citations
+  // only return deleteResponse because this function is called on the /insights/id page of citations
   // i.e., the first two responses are for other insights, so are irrelevant to the FLV
   return deleteResponse;
 };

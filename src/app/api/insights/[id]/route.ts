@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "../../postgres";
+import "@/api/postgres";
 import { InsightModel } from "../../models/insights";
 import { InsightLinkModel } from "../../models/insight_links";
+import { NodeTypeOJSModel } from "../../models/node_types";
 import { Insight, InsightEvidence } from "../../../types";
 import { getAuthUser } from "../../../functions";
 
 export interface InsightRouteProps {
-  params: Promise<{ uid?: string }>;
+  params: Promise<{ id?: string }>;
 }
 
 export interface GetLinksSearchParams {
@@ -26,10 +27,10 @@ export async function GET(
   props: InsightRouteProps,
 ): Promise<GetInsightRouteResponse> {
   const params = await props.params;
-  const { uid } = params;
-  if (!uid) {
+  const { id } = params;
+  if (!id) {
     return NextResponse.json(
-      { statusText: "A valid uid path parameter is required" },
+      { statusText: "A valid ID path parameter is required" },
       { status: 400 },
     );
   }
@@ -40,7 +41,7 @@ export async function GET(
     req.nextUrl.searchParams.get("nestedEvidenceTotals"),
   );
 
-  let query = InsightModel.query().findOne("insights.uid", uid);
+  let query = InsightModel.query().findById(id);
 
   query = query.withGraphFetched({
     reactions: true,
@@ -80,7 +81,7 @@ export async function GET(
     return NextResponse.json(insight);
   }
   return NextResponse.json(
-    { statusText: "No insight found with that uid" },
+    { statusText: "No insight found with that ID" },
     { status: 404 },
   );
 }
@@ -89,6 +90,7 @@ export interface PatchReq extends NextRequest {
   json: () => Promise<{
     title?: string;
     description?: string;
+    type?: number | null;
     is_public?: boolean;
     isPublic?: boolean;
     evidence?: Pick<InsightEvidence, "summary_id">[];
@@ -99,7 +101,7 @@ export interface PatchReq extends NextRequest {
 }
 
 export interface PatchInsightRouteProps {
-  params: Promise<{ uid?: string }>;
+  params: Promise<{ id?: string }>;
 }
 
 export async function PATCH(
@@ -118,11 +120,11 @@ export async function PATCH(
   }
 
   const params = await props.params;
-  const { uid } = params;
-  if (!uid || !uid.match(/^[0-9a-z]+$/)) {
+  const { id } = params;
+  if (!id) {
     return NextResponse.json(
       {
-        statusText: "A valid uid path paramter is required",
+        statusText: "A valid ID path paramter is required",
       },
       { status: 400 },
     );
@@ -131,6 +133,11 @@ export async function PATCH(
   const body = await req.json();
   const hasTitle = typeof body.title === "string";
   const hasDescription = typeof body.description === "string";
+  const hasType =
+    Object.prototype.hasOwnProperty.call(body, "type") &&
+    (typeof body.type === "number" ||
+      body.type === null ||
+      body.type === undefined);
   const isPublicValue =
     typeof body.is_public === "boolean"
       ? body.is_public
@@ -139,10 +146,10 @@ export async function PATCH(
         : undefined;
   const hasIsPublic = typeof isPublicValue === "boolean";
 
-  if (!hasTitle && !hasDescription && !hasIsPublic) {
+  if (!hasTitle && !hasDescription && !hasType && !hasIsPublic) {
     return NextResponse.json(
       {
-        statusText: "title, description, or is_public is required",
+        statusText: "title, description, type, or is_public is required",
       },
       { status: 400 },
     );
@@ -157,15 +164,36 @@ export async function PATCH(
     );
   }
 
+  if (hasType && typeof body.type === "number") {
+    if (!Number.isInteger(body.type) || body.type <= 0) {
+      return NextResponse.json(
+        {
+          statusText: "type must be a valid positive integer node type ID",
+        },
+        { status: 400 },
+      );
+    }
+
+    const existingType = await NodeTypeOJSModel.query().findById(body.type);
+    if (!existingType) {
+      return NextResponse.json(
+        {
+          statusText: "Referenced node type does not exist",
+        },
+        { status: 400 },
+      );
+    }
+  }
+
   try {
     const insight = await InsightModel.query()
-      .findOne("uid", uid)
+      .findById(id)
       .where("user_id", authUser.id);
 
     if (!insight?.id) {
       return NextResponse.json(
         {
-          statusText: "Insight with that uid not found",
+          statusText: "Insight with that ID not found",
         },
         { status: 404 },
       );
@@ -180,18 +208,22 @@ export async function PATCH(
     if (hasDescription) {
       insightUpdateData.description = body.description;
     }
+    if (hasType) {
+      insightUpdateData.type =
+        typeof body.type === "number" ? body.type : undefined;
+    }
     if (hasIsPublic) {
       insightUpdateData.is_public = isPublicValue;
     }
 
-    const updated = await InsightModel.query().patchAndFetchById(
+    const updated = (await InsightModel.query().patchAndFetchById(
       insight.id,
       insightUpdateData,
-    );
+    )) as Insight;
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("PATCH /api/insights/[uid] failed:", error);
+    console.error("PATCH /api/insights/[id] failed:", error);
     return NextResponse.json(
       {
         statusText:
@@ -210,26 +242,20 @@ async function collectDeletableDescendantIds(
   const idsToDelete = new Set<number>([rootId]);
   let frontier = [rootId];
 
-  const childIdOf = (link: {
-    child_id?: number;
-    childId?: number;
-  }): number | undefined => link.childId ?? link.child_id;
+  const toIdOf = (link: { to_id?: number }): number | undefined => link.to_id;
 
-  const parentIdOf = (link: {
-    parent_id?: number;
-    parentId?: number;
-  }): number | undefined => link.parentId ?? link.parent_id;
+  const fromIdOf = (link: { from_id?: number }): number | undefined =>
+    link.from_id;
 
   while (frontier.length > 0) {
-    // where/select need raw DB column names; result rows may be camelCase.
     const childLinks = (await InsightLinkModel.query()
-      .whereIn("parent_id", frontier)
-      .select("child_id")) as Array<{ child_id?: number; childId?: number }>;
+      .whereIn("from_id", frontier)
+      .select("to_id")) as Array<{ to_id?: number }>;
 
     const candidateIds = [
       ...new Set(
         childLinks
-          .map((link) => childIdOf(link))
+          .map((link) => toIdOf(link))
           .filter((id): id is number => typeof id === "number")
           .filter((id) => !idsToDelete.has(id)),
       ),
@@ -240,18 +266,16 @@ async function collectDeletableDescendantIds(
     }
 
     const parentLinks = (await InsightLinkModel.query()
-      .whereIn("child_id", candidateIds)
-      .select("child_id", "parent_id")) as Array<{
-      child_id?: number;
-      childId?: number;
-      parent_id?: number;
-      parentId?: number;
+      .whereIn("to_id", candidateIds)
+      .select("to_id", "from_id")) as Array<{
+      to_id?: number;
+      from_id?: number;
     }>;
 
     const parentsByChild = new Map<number, number[]>();
     for (const link of parentLinks) {
-      const childId = childIdOf(link);
-      const parentId = parentIdOf(link);
+      const childId = toIdOf(link);
+      const parentId = fromIdOf(link);
       if (typeof childId !== "number" || typeof parentId !== "number") {
         continue;
       }
@@ -287,16 +311,16 @@ export async function DELETE(
     return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
   }
 
-  const { uid } = await props.params;
-  if (!(uid && uid.match(/^[a-z0-9]+$/))) {
+  const { id } = await props.params;
+  if (!id) {
     return NextResponse.json(
-      { statusText: "A valid uid path parameter is required" },
+      { statusText: "A valid ID path parameter is required" },
       { status: 400 },
     );
   }
 
   const insight = (await InsightModel.query().findOne({
-    uid,
+    id,
     user_id: authUser.id,
   })) as InsightModel | undefined;
 

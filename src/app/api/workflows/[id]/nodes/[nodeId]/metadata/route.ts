@@ -1,11 +1,8 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  WorkflowNodeOJSModel,
-  WorkflowOJSModel,
-} from "@/app/api/models/workflows";
-import { getAuthUser } from "@/app/functions";
+import { WorkflowNodeOJSModel, WorkflowOJSModel } from "@/api/models/workflows";
+import { getAuthUser } from "@/functions";
 
 const getValidatedNode = async (nodeId: number, authUserId: number) => {
   return WorkflowNodeOJSModel.query()

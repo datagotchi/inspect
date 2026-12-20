@@ -5,11 +5,11 @@
 import React from "react";
 import { cookies, headers } from "next/headers";
 
-import { getUserFromServer } from "./OJS-SSR-functions";
+import { GET as GETUserFromServer } from "@/api/users/[id]/route";
 import Dashboard from "./layout";
 
 jest.mock("next/headers");
-jest.mock("./OJS-SSR-functions");
+jest.mock("@/api/users/[id]/route");
 
 describe("Dashboard", () => {
   beforeEach(() => {
@@ -36,14 +36,14 @@ describe("Dashboard", () => {
 
       (cookies as jest.Mock).mockResolvedValue(mockCookies);
       // (headers as jest.Mock).mockResolvedValue(mockHeaders);
-      (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
+      (GETUserFromServer as jest.Mock).mockResolvedValue(mockUser);
 
       const props = { children: <div>Test</div> };
       const result = await Dashboard(props);
 
       expect(cookies).toHaveBeenCalled();
       // expect(headers).toHaveBeenCalled();
-      // expect(getUserFromServer).toHaveBeenCalledWith(
+      // expect(GETUserFromServer).toHaveBeenCalledWith(
       //   "mockOrigin",
       //   { id: "123" },
       //   "mockToken",
@@ -70,7 +70,7 @@ describe("Dashboard", () => {
 
       (cookies as jest.Mock).mockResolvedValue(mockCookies);
       // (headers as jest.Mock).mockResolvedValue(mockHeaders);
-      (getUserFromServer as jest.Mock).mockResolvedValue(mockUser);
+      (GETUserFromServer as jest.Mock).mockResolvedValue(mockUser);
 
       const props = { children: <div>Test</div> };
       const resultJsx = await Dashboard(props);
@@ -132,7 +132,7 @@ describe("Dashboard", () => {
 
       expect(cookies).toHaveBeenCalled();
       // expect(headers).toHaveBeenCalled();
-      expect(getUserFromServer).not.toHaveBeenCalled();
+      expect(GETUserFromServer).not.toHaveBeenCalled();
       expect(result).toBeDefined();
     });
 
@@ -160,7 +160,7 @@ describe("Dashboard", () => {
 
       expect(cookies).toHaveBeenCalled();
       // expect(headers).toHaveBeenCalled();
-      expect(getUserFromServer).not.toHaveBeenCalled();
+      expect(GETUserFromServer).not.toHaveBeenCalled();
       expect(result).toBeDefined();
     });
   });

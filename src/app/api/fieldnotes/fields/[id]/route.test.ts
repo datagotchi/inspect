@@ -4,10 +4,10 @@
 
 import { NextRequest } from "next/server";
 
-import { FieldModel } from "@/app/api/models/fieldnotes";
+import { FieldModel } from "@/api/models/fieldnotes";
 import { DELETE } from "./route";
 
-jest.mock("@/app/api/models/fieldnotes", () => {
+jest.mock("@/api/models/fieldnotes", () => {
   const mockQueryBuilder = {
     select: jest.fn().mockReturnThis(),
     leftJoin: jest.fn().mockReturnThis(),

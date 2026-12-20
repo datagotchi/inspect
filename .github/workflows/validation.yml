@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ">=22.0.0"
+          node-version: "=24"
           cache: yarn
       - name: Install dependencies
         run: |
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ">=22.0.0"
+          node-version: "=24"
           cache: yarn
       - name: Install dependencies
         run: |
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ">=22.0.0"
+          node-version: "=24"
           cache: yarn
       - name: Install dependencies
         run: |
@@ -76,7 +76,7 @@ jobs:
           done
           exit 1
       - name: Run jest tests
-        run: yarn test --ci --coverage --coverageThreshold='{"global":{"branches":50,"functions":55,"statements":65}}'
+        run: yarn test --ci --coverage --coverageThreshold='{"global":{"branches":54,"functions":60,"lines":70,"statements":70}}'
 
   # e2e:
   #   name: Playwright E2E Tests
@@ -107,7 +107,7 @@ jobs:
   #     - uses: actions/checkout@v4
   #     - uses: actions/setup-node@v4
   #       with:
-  #         node-version: ">=22.0.0"
+  #         node-version: "=24"
   #         cache: yarn
   #     - name: Install dependencies
   #       run: |

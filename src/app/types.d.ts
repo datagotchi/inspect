@@ -35,7 +35,6 @@ export type Indexable = {
 
 export type Fact = Indexable & {
   id?: number;
-  uid?: string;
   title?: string;
   parent_id?: number | null; // Direct parent reference
   user_id?: number;
@@ -70,8 +69,8 @@ export type InsightEvidence = EvidenceRecord & {
 
 export type InsightLink = {
   id?: number;
-  child_id: number;
-  parent_id: number;
+  to_id: number;
+  from_id: number;
 
   parentInsight?: Insight;
   childInsight?: Insight;
@@ -87,6 +86,7 @@ export type Insight = Fact & {
   parents: InsightLink[];
   children: InsightLink[];
   parent_uids?: string[];
+  type?: number;
 };
 
 export type Source = {
@@ -170,8 +170,8 @@ export type Workflow = {
 
 export type WorkflowNodeLink = {
   id?: number;
-  child_id: number;
-  parent_id: number;
+  from_id: number;
+  to_id: number;
   workflow_id: number;
 
   parentNode?: WorkflowNode;
@@ -185,18 +185,18 @@ export type WorkflowNode = {
   workflow_id?: number;
   node_type_id?: number;
   label?: string;
-  type?: string;
+  type?: number;
   x?: number;
   y?: number;
 
   workflow?: Workflow;
-  nodeType?: WorkflowNodeType;
+  nodeType?: NodeType;
   parents?: WorkflowNodeLink[];
   children?: WorkflowNodeLink[];
   metadata?: WorkflowNodeMetadataItem[];
 };
 
-export type WorkflowNodeType = {
+export type NodeType = {
   id?: number;
   name: string;
   icon: string;
@@ -275,4 +275,19 @@ export type JsonLdWorkflowDocument = {
   created?: string;
   modified?: string;
   graph: (JsonLdWorkflowNode | JsonLdCausalLink)[];
+};
+
+export type ConceptNode = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  note?: string;
+};
+
+export type ConceptEdge = {
+  id: string;
+  from: string;
+  to: string;
+  relation?: string;
 };

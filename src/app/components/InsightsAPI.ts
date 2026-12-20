@@ -45,22 +45,22 @@ export const createInsights = (
   );
 
 type PartialInsightProperties = WithPartial<
-  Omit<Insight, "uid" | "children" | "evidence">,
-  keyof Omit<Insight, "uid" | "children" | "evidence">
+  Omit<Insight, "id" | "children" | "evidence">,
+  keyof Omit<Insight, "id" | "children" | "evidence">
 > & {
   children?: Partial<Insight>[];
   evidence?: Partial<InsightEvidence>[];
 };
 
 export const modifyInsight = (
-  insight: Pick<Insight, "uid"> &
+  insight: Pick<Insight, "id"> &
     PartialInsightProperties & {
       removeChildren?: Pick<InsightEvidence, "id">[];
       removeEvidence?: Pick<InsightEvidence, "summary_id">[];
     },
   token: string,
 ): Promise<FLVResponse> =>
-  fetch(`/api/insights/${insight.uid}`, {
+  fetch(`/api/insights/${insight.id}`, {
     method: "PATCH",
     body: JSON.stringify(insight),
     headers: {
@@ -105,7 +105,7 @@ export const publishInsights = (
 ): Promise<FLVResponse[]> =>
   Promise.all(
     insights.map((insight) =>
-      modifyInsight({ uid: insight.uid, is_public: true } as Insight, token),
+      modifyInsight({ id: insight.id, is_public: true } as Insight, token),
     ),
   );
 
@@ -120,7 +120,7 @@ export const deleteInsights = async (
   await Promise.all(
     insights.map(async (insight) => {
       const response = await fetch(
-        `/api/insights/${insight.uid}${cascadeQuery}`,
+        `/api/insights/${insight.id}${cascadeQuery}`,
         {
           method: "DELETE",
           headers: {

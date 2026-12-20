@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { WorkflowItemMetadataItem } from "@/app/types";
+import { WorkflowItemMetadataItem } from "@/types";
 
 interface MetadataFieldsEditorProps<T extends WorkflowItemMetadataItem> {
   items: T[];

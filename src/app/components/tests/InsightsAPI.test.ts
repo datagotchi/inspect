@@ -8,7 +8,7 @@ import {
 
 describe("InsightsAPI", () => {
   const token = "test-token";
-  const mockInsight = { uid: "123", title: "Test insight" } as Insight;
+  const mockInsight = { id: 1, title: "Test insight" } as Insight;
   const mockFetchResponseJson = jest.fn();
   window.fetch = jest.fn();
 
@@ -50,7 +50,7 @@ describe("InsightsAPI", () => {
     mockFetchResponseJson.mockResolvedValue(mockInsight);
     const response = await modifyInsight(mockInsight, token);
 
-    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.uid}`, {
+    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.id}`, {
       method: "PATCH",
       body: JSON.stringify(mockInsight),
       headers: {
@@ -65,14 +65,14 @@ describe("InsightsAPI", () => {
     mockFetchResponseJson.mockResolvedValue(mockInsight);
     const response = await publishInsights({ insights: [mockInsight] }, token);
 
-    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.uid}`, {
+    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         "x-access-token": token,
       },
       body: JSON.stringify({
-        uid: mockInsight.uid,
+        id: mockInsight.id,
         is_public: true,
       }),
     });
@@ -115,7 +115,7 @@ describe("InsightsAPI", () => {
 
     const response = await pending;
     expect(settled).toBe(true);
-    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.uid}`, {
+    expect(fetch).toHaveBeenCalledWith(`/api/insights/${mockInsight.id}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",

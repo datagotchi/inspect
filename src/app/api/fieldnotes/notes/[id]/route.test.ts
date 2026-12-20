@@ -4,10 +4,10 @@
 
 import { NextRequest } from "next/server";
 
-import { NoteModel } from "@/app/api/models/fieldnotes";
+import { NoteModel } from "@/api/models/fieldnotes";
 import { DELETE, GET, PATCH } from "./route";
 
-jest.mock("@/app/api/models/fieldnotes", () => {
+jest.mock("@/api/models/fieldnotes", () => {
   const mockQueryBuilder = {
     insertAndFetch: jest.fn(),
     patch: jest.fn().mockReturnThis(),

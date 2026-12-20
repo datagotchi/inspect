@@ -2,11 +2,11 @@
  * @jest-environment node
  */
 
-import { FieldModel } from "@/app/api/models/fieldnotes";
+import { FieldModel } from "@/api/models/fieldnotes";
 import { GET, POST } from "./route";
 import { NextRequest } from "next/server";
 
-jest.mock("@/app/api/models/fieldnotes", () => {
+jest.mock("@/api/models/fieldnotes", () => {
   const mockQueryBuilder = {
     select: jest.fn().mockReturnThis(),
     leftJoin: jest.fn().mockReturnThis(),

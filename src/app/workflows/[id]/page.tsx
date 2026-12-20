@@ -3,7 +3,7 @@ import React from "react";
 
 import { getWorkflow } from "../functions";
 import ClientSidePage from "./ClientSidePage";
-import { getAuthUser } from "@/app/functions";
+import { getAuthUser } from "@/functions";
 
 interface PageProps {
   params: Promise<{

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Fact } from "@/app/types";
+import { Fact } from "@/types";
 
 export function useHierarchyData(data: Fact[]) {
   return useMemo(() => {

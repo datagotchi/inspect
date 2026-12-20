@@ -422,14 +422,14 @@ const FactsTable = ({
                           {!selectRows &&
                             (factName == "snippet" ? (
                               <Link
-                                href={`/links/${fact.uid}`}
+                                href={`/links/${fact.id}`}
                                 className="text-primary hover:text-primary-600 transition-colors duration-200"
                               >
                                 {fact.title}
                               </Link>
                             ) : (
                               <Link
-                                href={`/insights/${fact.uid}`}
+                                href={`/insights/${fact.id}`}
                                 className="text-primary hover:text-primary-600 transition-colors duration-200"
                               >
                                 {fact.title}

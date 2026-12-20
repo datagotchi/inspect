@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import "@/app/api/postgres";
-import { WorkflowOJSModel } from "@/app/api/models/workflows";
-import { getAuthUser } from "@/app/functions";
-import { getWorkflow } from "@/app/workflows/functions";
+import "@/api/postgres";
+import { WorkflowOJSModel } from "@/api/models/workflows";
+import { getAuthUser } from "@/functions";
+import { getWorkflow } from "@/workflows/functions";
 
 export async function GET(
   req: NextRequest,

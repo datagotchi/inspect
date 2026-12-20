@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { WorkflowLinkMetadataOJSModel } from "@/app/api/models/workflows";
+import { WorkflowLinkMetadataOJSModel } from "@/api/models/workflows";
 
 interface RouteParams {
   params: Promise<{ id: string; linkId: string }>;

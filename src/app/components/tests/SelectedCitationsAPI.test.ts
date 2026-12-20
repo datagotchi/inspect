@@ -51,7 +51,7 @@ describe("SelectedCitationsAPI", () => {
       { summary_id: 2 },
     ] as InsightEvidence[];
     const token = "test-token";
-    const insight = { uid: "insight-uid" } as Insight;
+    const insight = { id: 1 } as Insight;
     const mockModifyInsight = modifyInsight as jest.Mock;
     mockModifyInsight.mockResolvedValue({ action: 0, facts: [insight] });
     global.fetch = jest.fn().mockResolvedValueOnce({
@@ -66,7 +66,10 @@ describe("SelectedCitationsAPI", () => {
 
     expect(global.fetch).toHaveBeenCalledWith("/api/evidence", {
       body: JSON.stringify({
-        evidence: [{ summary_id: 1 }, { summary_id: 2 }],
+        evidence: [
+          { summary_id: 1, insight_id: 1 },
+          { summary_id: 2, insight_id: 1 },
+        ],
       }),
       headers: {
         "Content-Type": "application/json",
@@ -80,7 +83,6 @@ describe("SelectedCitationsAPI", () => {
         {
           summary_id: 1,
           title: "Untitled",
-          uid: undefined,
           updated_at: undefined,
           logo_uri: undefined,
           source_baseurl: undefined,
@@ -88,7 +90,6 @@ describe("SelectedCitationsAPI", () => {
         {
           summary_id: 2,
           title: "Untitled",
-          uid: undefined,
           updated_at: undefined,
           logo_uri: undefined,
           source_baseurl: undefined,
@@ -101,7 +102,6 @@ describe("SelectedCitationsAPI", () => {
     const token = "test-token";
     const insight = {
       id: 3,
-      uid: "insight-uid",
       title: "Parent Insight",
     } as Insight;
     const childrenInsights = [

@@ -1,98 +1,138 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { ref } from "objection";
 
-import "../postgres";
+import "@/api/postgres";
 import { Insight, InsightEvidence } from "../../types";
 import { getAuthUser } from "../../functions";
 import { InsightModel } from "../models/insights";
+import { EvidenceModel } from "../models/evidence";
+import {
+  buildGraphExpression,
+  escapeLikePattern,
+  parseBooleanParam,
+  parseBoundedInt,
+} from "@/api/insights/functions";
 
 export type GetInsightsRouteResponse = NextResponse<
   Insight[] | { statusText: string }
 >;
 
-export async function GET(req: NextRequest): Promise<GetInsightsRouteResponse> {
-  const authUser = await getAuthUser(headers);
-  const searchQuery = req.nextUrl.searchParams.get("query") || "";
-  const offset = Number(req.nextUrl.searchParams.get("offset") || 0);
-  const limit = Number(req.nextUrl.searchParams.get("limit") || 20);
-  const includeParents = Boolean(req.nextUrl.searchParams.get("parents"));
-  const includeChildren = Boolean(req.nextUrl.searchParams.get("children"));
-  const includeEvidence = Boolean(req.nextUrl.searchParams.get("evidence"));
-
-  if (authUser) {
-    // 1. Fetch ONLY root-level insights (insights with no parents in insight_links)
-    const baseQuery = InsightModel.query()
-      .where("insights.user_id", authUser.id!)
-      .whereNotExists(InsightModel.relatedQuery("parents"))
-      .whereRaw("LOWER(insights.title) LIKE LOWER(?)", [`%${searchQuery}%`])
-      .orderBy("insights.updated_at", "desc");
-
-    const paginatedInsightIdsSubquery = baseQuery
-      .clone()
-      .select("insights.id")
-      .offset(offset)
-      .limit(limit);
-
-    // 2. Use withGraphFetched instead of withGraphJoined to fetch ALL child rows accurately
-    const insights = (await InsightModel.query()
-      .withGraphFetched(
-        `[
-      ${includeParents ? "parents.parentInsight," : ""}
-      ${includeChildren ? "children.childInsight.evidence," : ""}
-      ${includeEvidence ? "evidence" : ""}
-    ]`,
-      )
-      .whereIn("insights.id", paginatedInsightIdsSubquery)
-      .orderBy("insights.updated_at", "desc")) as InsightModel[];
-
-    // 3. Clean up null graph mapping objects so empty child nodes don't render blank boxes
-    const cleanedInsights = insights.map((insight) => ({
-      ...insight,
-      children: (insight.children || []).filter(
-        (c) => c && c.childInsight !== null,
-      ),
-      parents: (insight.parents || []).filter(
-        (p) => p && p.parentInsight !== null,
-      ),
-    })) as unknown as Insight[];
-
-    return NextResponse.json(cleanedInsights);
-  }
-  return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
-}
-
-export type PostInsightsRouteRequestBody = Promise<{
+export type PostInsightsRouteRequestBody = {
   title?: string;
-  description?: string;
+  description?: string | null;
+  type?: number | null;
+  is_public?: boolean;
   citations?: InsightEvidence[];
   evidence?: InsightEvidence[];
-}>;
-
-interface PostInsightsRouteRequest extends NextRequest {
-  json: () => PostInsightsRouteRequestBody;
-}
+};
 
 export type PostInsightsRouteResponse = NextResponse<
   Insight | { statusText: string }
 >;
 
-export async function POST(
-  req: PostInsightsRouteRequest,
-): Promise<PostInsightsRouteResponse> {
-  try {
-    const uid = Date.now().toString(36);
-    const authUser = await getAuthUser(headers);
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
 
+export async function GET(req: NextRequest): Promise<GetInsightsRouteResponse> {
+  try {
+    const authUser = await getAuthUser(headers);
     if (!authUser?.id) {
       return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const title = body.title?.trim();
-    const description =
-      typeof body.description === "string" ? body.description : undefined;
-    const citations = body.citations ?? body.evidence;
+    const searchParams = req.nextUrl.searchParams;
+    const searchQuery = (searchParams.get("query") ?? "").trim();
+    const offset = parseBoundedInt(
+      searchParams.get("offset"),
+      0,
+      0,
+      Number.MAX_SAFE_INTEGER,
+    );
+    const limit = parseBoundedInt(
+      searchParams.get("limit"),
+      DEFAULT_LIMIT,
+      1,
+      MAX_LIMIT,
+    );
+    // const includeParents = parseBooleanParam(searchParams.get("parents"));
+    // const includeChildren = parseBooleanParam(searchParams.get("children"));
+    // const includeEvidence = parseBooleanParam(searchParams.get("evidence"));
+    // const includeNodeType = parseBooleanParam(searchParams.get("nodeType"));
 
+    // 1. Fetch ONLY root-level insights (insights with no incoming to_id link in insight_links)
+    const baseQuery = InsightModel.query()
+      .where("insights.user_id", authUser.id)
+      .whereNotExists((qb) => {
+        qb.select("il.id")
+          .from("insight_links as il")
+          .where("il.to_id", ref("insights.id"));
+      });
+
+    if (searchQuery.length > 0) {
+      const escaped = escapeLikePattern(searchQuery.toLowerCase());
+      baseQuery.whereRaw("LOWER(insights.title) LIKE ? ESCAPE '\\'", [
+        `%${escaped}%`,
+      ]);
+    }
+
+    const paginatedInsightIdsSubquery = baseQuery
+      .clone()
+      .select("insights.id")
+      .orderBy("insights.updated_at", "desc")
+      .offset(offset)
+      .limit(limit);
+
+    // 2. Fetch full from/to graphs via withGraphFetched when re-enabled
+    // const graphExpression = buildGraphExpression({
+    //   // includeParents,
+    //   // includeChildren,
+    //   // includeEvidence,
+    //   // includeNodeType,
+    // });
+
+    const queryBuilder = InsightModel.query()
+      .whereIn("insights.id", paginatedInsightIdsSubquery)
+      .orderBy("insights.updated_at", "desc");
+
+    // if (graphExpression !== "[]") {
+    //   queryBuilder.withGraphFetched(graphExpression);
+    // }
+
+    const insights = (await queryBuilder) as InsightModel[];
+
+    // 3. Filter out empty graph join entries so null relations don't create blank nodes
+    const cleanedInsights = insights.map((insight) => ({
+      ...insight,
+      children: (insight.children || []).filter(
+        (c) => c && c.childInsight != null,
+      ),
+      parents: (insight.parents || []).filter(
+        (p) => p && p.parentInsight != null,
+      ),
+    })) as unknown as Insight[];
+
+    return NextResponse.json(cleanedInsights);
+  } catch (error) {
+    console.error("Error in GET /api/insights:", error);
+    return NextResponse.json(
+      { statusText: "Internal server error while fetching insights" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(
+  req: NextRequest,
+): Promise<PostInsightsRouteResponse> {
+  try {
+    const authUser = await getAuthUser(headers);
+    if (!authUser?.id) {
+      return NextResponse.json({ statusText: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = (await req.json()) as PostInsightsRouteRequestBody;
+    const title = typeof body.title === "string" ? body.title.trim() : "";
     if (!title) {
       return NextResponse.json(
         { statusText: "Creating a new insight requires at least a title" },
@@ -100,48 +140,52 @@ export async function POST(
       );
     }
 
-    // First create the insight without evidence
-    const insertData: Partial<InsightModel> = {
-      user_id: authUser.id,
-      uid,
-      title,
-    };
-    if (description !== undefined) {
-      insertData.description = description;
-    }
+    const description = body.description || undefined;
+    const type = body.type || undefined;
+    const isPublic =
+      typeof body.is_public === "boolean" ? body.is_public : false;
+    const citations = Array.isArray(body.citations)
+      ? body.citations
+      : Array.isArray(body.evidence)
+        ? body.evidence
+        : [];
 
-    const newInsight = (await InsightModel.query()
-      .insert(insertData)
-      .withGraphFetched("evidence")) as InsightModel;
+    const createdInsight = await InsightModel.transaction(async (trx) => {
+      const insertData: Partial<InsightModel> = {
+        user_id: authUser.id!,
+        title,
+        is_public: isPublic,
+        ...(description !== undefined ? { description } : {}),
+        ...(type !== undefined ? { type } : {}),
+      };
 
-    // Then add evidence if provided
-    if (citations && citations.length > 0) {
-      const { EvidenceModel } = await import("../models/evidence");
-      await EvidenceModel.query().insert(
-        citations.map((c) => ({
+      const inserted = await InsightModel.query(trx).insert(insertData);
+
+      const evidenceRows = citations
+        .filter((c) => c && c.summary_id != null)
+        .map((c) => ({
           summary_id: c.summary_id,
-          insight_id: newInsight.id,
-        })),
-      );
+          insight_id: inserted.id!,
+        }));
 
-      // Fetch the insight again with evidence
-      const insightWithEvidence = (await InsightModel.query()
-        .findById(newInsight.id!)
-        .withGraphFetched("evidence")) as InsightModel | undefined;
+      if (evidenceRows.length > 0 && inserted.id) {
+        await EvidenceModel.query(trx).insert(evidenceRows);
+      }
 
-      return NextResponse.json(insightWithEvidence || newInsight);
-    }
+      const hydrated = await InsightModel.query(trx)
+        .findById(inserted.id!)
+        .withGraphFetched("[evidence, nodeType]");
 
-    return NextResponse.json(newInsight);
+      return hydrated ?? inserted;
+    });
+
+    return NextResponse.json(createdInsight as unknown as Insight, {
+      status: 201,
+    });
   } catch (error) {
     console.error("Error in POST /api/insights:", error);
     return NextResponse.json(
-      {
-        statusText:
-          error instanceof Error
-            ? error.message
-            : "Internal server error while creating insight",
-      },
+      { statusText: "Internal server error while creating insight" },
       { status: 500 },
     );
   }

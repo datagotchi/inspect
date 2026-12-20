@@ -2,11 +2,8 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-import { getAuthUser } from "@/app/functions";
-import {
-  WorkflowNodeOJSModel,
-  WorkflowOJSModel,
-} from "@/app/api/models/workflows";
+import { getAuthUser } from "@/functions";
+import { WorkflowNodeOJSModel, WorkflowOJSModel } from "@/api/models/workflows";
 
 export async function PATCH(
   request: NextRequest,

@@ -6,7 +6,7 @@ import { NextRequest } from "next/server";
 import { DELETE, DeleteCommentRouteProps } from "./route";
 import { CommentModel } from "../../models/comments";
 import { getAuthUser } from "../../../functions";
-import { User } from "@/app/types";
+import { User } from "@/types";
 // import { AuthUser } from "../../../types";
 
 jest.mock("next/headers", () => ({

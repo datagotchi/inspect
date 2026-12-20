@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import { FieldValueModel } from "@/app/api/models/fieldnotes";
-import { getAuthUser } from "@/app/functions";
+import { FieldValueModel } from "@/api/models/fieldnotes";
+import { getAuthUser } from "@/functions";
 
 export async function PATCH(
   req: NextRequest,

@@ -164,8 +164,7 @@ describe("InsertLinkDialog", () => {
   it("allows selecting an existing insight", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () =>
-        Promise.resolve([{ id: 1, title: "Insight 1", uid: "asdf" }]),
+      json: async () => Promise.resolve([{ id: 1, title: "Insight 1" }]),
     });
 
     render(<InsertLinkDialog html="" setHtml={setHtmlMock} />);
@@ -200,7 +199,7 @@ describe("InsertLinkDialog", () => {
     });
 
     expect(setHtmlMock).toHaveBeenCalledWith(
-      expect.stringMatching(/Insight: <a href="\/insights\/asdf".+/i),
+      expect.stringMatching(/Insight: <a href="\/insights\/1".+/i),
     );
   });
 
@@ -208,9 +207,7 @@ describe("InsertLinkDialog", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () =>
-        Promise.resolve([
-          { id: 1, title: "Link 1", url: "https://link1.com", uid: "asdf2" },
-        ]),
+        Promise.resolve([{ id: 1, title: "Link 1", url: "https://link1.com" }]),
     });
 
     render(<InsertLinkDialog html="" setHtml={setHtmlMock} />);
@@ -243,7 +240,7 @@ describe("InsertLinkDialog", () => {
     });
 
     expect(setHtmlMock).toHaveBeenCalledWith(
-      expect.stringMatching(/Link: <a href="\/links\/asdf2".+/i),
+      expect.stringMatching(/Link: <a href="\/links\/1".+/i),
     );
   });
 });

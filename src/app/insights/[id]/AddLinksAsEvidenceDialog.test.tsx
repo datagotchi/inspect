@@ -19,7 +19,7 @@ jest.mock("../../functions");
 
 describe("AddLinksAsEvidenceDialog", () => {
   const mockInsight = {
-    uid: "1",
+    id: "1",
     title: "Test Insight",
     evidence: [],
     comments: [],
@@ -30,7 +30,6 @@ describe("AddLinksAsEvidenceDialog", () => {
   const mockLinks = [
     {
       id: 1,
-      uid: "1",
       title: "Link 1",
       url: "http://link1.com",
       updated_at: "2023-01-01",
@@ -39,7 +38,6 @@ describe("AddLinksAsEvidenceDialog", () => {
     },
     {
       id: 2,
-      uid: "2",
       title: "Link 2",
       url: "http://link2.com",
       updated_at: "2023-01-02",
@@ -210,7 +208,6 @@ describe("AddLinksAsEvidenceDialog", () => {
             id: 1,
             summary_id: mockLinks[0].id,
             title: mockLinks[0].title,
-            uid: mockLinks[0].uid,
             updated_at: mockLinks[0].updated_at,
           },
         ],

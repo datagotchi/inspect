@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { raw } from "objection";
 
-import "../postgres";
+import "@/api/postgres";
 import { SummaryModel } from "../models/summaries";
 
 export interface GetLinksSearchParams {
@@ -39,7 +39,6 @@ export async function POST(
   req: NextRequest,
 ): Promise<NextResponse<SummaryModel | { message: string }>> {
   try {
-    const uid = Date.now().toString(36);
     const { url, source_id, title } = await req.json();
 
     if (!url || !source_id || !title) {
@@ -71,7 +70,6 @@ export async function POST(
         url,
         source_id,
         title,
-        uid,
         created_at: now,
         updated_at: now,
       })

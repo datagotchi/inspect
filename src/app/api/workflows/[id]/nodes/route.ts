@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-import { getAuthUser } from "@/app/functions";
-import { WorkflowNodeOJSModel } from "@/app/api/models/workflows";
+import { getAuthUser } from "@/functions";
+import { WorkflowNodeOJSModel } from "@/api/models/workflows";
 
 export async function POST(
   req: NextRequest,

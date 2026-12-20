@@ -1,9 +1,10 @@
 import { Model, QueryBuilder, ref } from "objection";
 
-import "../postgres";
-import { Insight, InsightEvidence, InsightLink } from "../../types";
+import "@/api/postgres";
+import { Insight, InsightEvidence, InsightLink, NodeType } from "@/types";
 import { CommentModel } from "./comments";
 import { EvidenceModel } from "./evidence";
+import { NodeTypeOJSModel } from "./node_types";
 import { ReactionModel } from "./reactions";
 import { PostgresBaseModel } from "./postgres_models";
 
@@ -11,11 +12,11 @@ export class InsightModel extends PostgresBaseModel implements Insight {
   static tableName = "insights";
 
   id?: number;
-  uid?: string;
   title!: string;
   description!: string;
   is_public!: boolean;
   user_id!: number;
+  type?: number;
   created_at?: string;
   updated_at?: string;
 
@@ -23,16 +24,17 @@ export class InsightModel extends PostgresBaseModel implements Insight {
     type: "object",
     properties: {
       id: { type: "integer" },
-      uid: { type: "string" },
       title: { type: "string" },
       description: { type: ["string", "null"] },
       is_public: { type: "boolean" },
+      user_id: { type: "integer" },
+      type: { type: ["integer", "null"] },
       created_at: { type: ["string", "null"] },
       updated_at: { type: ["string", "null"] },
-      user_id: { type: "integer" },
     },
   };
 
+  nodeType?: NodeType | null;
   parents!: InsightLink[];
   children!: InsightLink[];
   evidence!: InsightEvidence[];
@@ -41,10 +43,10 @@ export class InsightModel extends PostgresBaseModel implements Insight {
     selectDisplayColumns(builder: QueryBuilder<InsightModel>) {
       builder.select(
         "insights.id",
-        "insights.uid",
         "insights.created_at",
         "insights.updated_at",
         "insights.title",
+        "insights.type",
       );
     },
     selectId(builder: QueryBuilder<InsightModel>) {
@@ -54,37 +56,34 @@ export class InsightModel extends PostgresBaseModel implements Insight {
       const raw = builder.knex().raw;
       builder
         .withRecursive("insightHierarchy", (qb) => {
-          // Anchor member: Select the current insight's ID and evidence count
           qb.select(
             "insights.id",
-            // Directly count evidence for the current insight
             InsightModel.relatedQuery<EvidenceModel>("evidence")
               .count("id")
               .as("evidenceCount"),
             raw("1 as depth"),
           )
             .from("insights")
-            .where("insights.id", ref("insights.id")); // Reference the ID of the 'root' insight for which the modifier was called
+            .where("insights.id", ref("insights.id"));
 
-          // Recursive member: Join through insight_links to find *child insights* and then their evidence counts
           qb.unionAll(
             InsightModel.query()
               .select(
-                "child_insights.id", // Select the ID of the actual child insight
+                "child_insights.id",
                 InsightModel.relatedQuery<EvidenceModel>("evidence")
                   .for("child_insights")
                   .count("id")
-                  .as("evidenceCount"), // Count evidence for the child insight
+                  .as("evidenceCount"),
                 raw("ih.depth + 1 as depth"),
               )
-              .from("insights as child_insights") // Alias to distinguish from parent insights
-              .join("insight_links as il", "child_insights.id", "il.child_id") // Join child insights with the link table
-              .join("insightHierarchy as ih", "il.parent_id", "ih.id") // Join link table with the recursive CTE (finding parents of current children)
+              .from("insights as child_insights")
+              .join("insight_links as il", "child_insights.id", "il.to_id")
+              .join("insightHierarchy as ih", "il.from_id", "ih.id")
               .where(raw("ih.depth < 5")),
           );
         })
         .select(
-          "insights.*", // Select all columns from the current insight
+          "insights.*",
           raw(
             "COALESCE(SUM(insightHierarchy.evidenceCount), 0) AS totalEvidenceCount",
           ),
@@ -105,12 +104,20 @@ export class InsightModel extends PostgresBaseModel implements Insight {
 
   static get relationMappings() {
     return {
+      nodeType: {
+        relation: Model.BelongsToOneRelation,
+        modelClass: NodeTypeOJSModel,
+        join: {
+          from: "insights.type",
+          to: "node_types.id",
+        },
+      },
       parents: {
         relation: Model.HasManyRelation,
         modelClass: InsightLinkModel,
         join: {
           from: "insights.id",
-          to: "insight_links.child_id",
+          to: "insight_links.to_id",
         },
       },
       children: {
@@ -118,7 +125,7 @@ export class InsightModel extends PostgresBaseModel implements Insight {
         modelClass: InsightLinkModel,
         join: {
           from: "insights.id",
-          to: "insight_links.parent_id",
+          to: "insight_links.from_id",
         },
       },
       reactions: {
@@ -162,8 +169,8 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
   static tableName = "insight_links";
 
   id?: number;
-  parent_id!: number;
-  child_id!: number;
+  from_id!: number;
+  to_id!: number;
   created_at?: string;
 
   parentInsight?: Insight;
@@ -171,11 +178,11 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
 
   static jsonSchema = {
     type: "object",
-    required: ["child_id", "parent_id"],
+    required: ["to_id", "from_id"],
     properties: {
       id: { type: "integer" },
-      child_id: { type: "integer" },
-      parent_id: { type: "integer" },
+      to_id: { type: "integer" },
+      from_id: { type: "integer" },
     },
   };
 
@@ -191,7 +198,7 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
         relation: Model.BelongsToOneRelation,
         modelClass: InsightModel,
         join: {
-          from: "insight_links.parent_id",
+          from: "insight_links.from_id",
           to: "insights.id",
         },
       },
@@ -199,7 +206,7 @@ export class InsightLinkModel extends PostgresBaseModel implements InsightLink {
         relation: Model.BelongsToOneRelation,
         modelClass: InsightModel,
         join: {
-          from: "insight_links.child_id",
+          from: "insight_links.to_id",
           to: "insights.id",
         },
       },

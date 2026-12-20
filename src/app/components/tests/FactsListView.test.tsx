@@ -13,7 +13,6 @@ jest.mock("../../hooks/useUser");
 const mockFacts = [
   {
     id: 1,
-    uid: "1",
     is_public: false,
     citations: [],
     title: "Fact 1",
@@ -22,7 +21,6 @@ const mockFacts = [
   },
   {
     id: 2,
-    uid: "2",
     is_public: true,
     citations: [],
     title: "Fact 2",

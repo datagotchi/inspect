@@ -45,7 +45,7 @@ const resolveUserId = (userId: number | undefined) => {
 };
 
 const mockSummary = {
-  uid: "asdf",
+  uid: "1",
   comments: [],
   reactions: [],
   shares: [],
@@ -56,8 +56,8 @@ const mockSummary = {
   },
 };
 
-describe("/api/links/[uid]", () => {
-  const doesNotExistSummary = { uid: "asdf", source_id: -1 };
+describe("/api/links/[id]", () => {
+  const doesNotExistSummary = { uid: "1", source_id: -1 };
 
   beforeEach(() => {
     (getPageHeaderImageUrl as jest.Mock).mockResolvedValue("avatar.png");
@@ -155,7 +155,7 @@ describe("/api/links/[uid]", () => {
 
       expect(response.status).toBe(404);
       const json = await response.json();
-      expect(json.message).toEqual("No summary with that uid found");
+      expect(json.message).toEqual("No summary with that ID found");
     });
   });
 });

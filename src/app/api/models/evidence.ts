@@ -1,6 +1,6 @@
 import { QueryBuilder } from "objection";
 
-import "../postgres";
+import "@/api/postgres";
 import { EvidenceRecord } from "../../types";
 import { SummaryModel } from "../models/summaries";
 import { InsightModel } from "./insights";
@@ -17,7 +17,6 @@ export class EvidenceModel extends PostgresBaseModel implements EvidenceRecord {
 
   summary!: SummaryModel;
   title!: string;
-  uid?: string;
 
   static jsonSchema = {
     type: "object",

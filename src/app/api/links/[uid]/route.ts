@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import "../../postgres";
+import "@/api/postgres";
 import { getPageHeaderImageUrl } from "./functions";
 import { SummaryModel } from "../../models/summaries";
 
@@ -32,7 +32,7 @@ export async function GET(
     return NextResponse.json(summary);
   } else {
     return NextResponse.json(
-      { message: "No summary with that uid found" },
+      { message: "No summary with that ID found" },
       { status: 404 },
     );
   }

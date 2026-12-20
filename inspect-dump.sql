@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 55dnz6lqqBTkTPsQGp10sdoXx6zT5PWXLKH7Fi3GafOJL4IN8dBlWZx3nffKSqf
+\restrict 99azUIAKf7imbkIFPC4TXfNwqemgwQO8HZ3VEUvWa9NwnX3J8Re7dMRbLiOmy7B
 
 -- Dumped from database version 18.1 (Homebrew)
 -- Dumped by pg_dump version 18.1 (Homebrew)
@@ -109,8 +109,8 @@ ALTER SEQUENCE public.followers_id_seq OWNER TO postgres;
 
 CREATE TABLE public.insight_links (
     id integer NOT NULL,
-    child_id integer,
-    parent_id integer,
+    to_id integer,
+    from_id integer,
     created_at timestamp with time zone
 );
 
@@ -146,16 +146,31 @@ ALTER SEQUENCE public.insight_links_id_seq OWNED BY public.insight_links.id;
 CREATE TABLE public.insights (
     id integer NOT NULL,
     user_id integer NOT NULL,
-    uid text NOT NULL,
     title text NOT NULL,
     created_at timestamp with time zone,
     updated_at timestamp with time zone,
     is_public boolean DEFAULT false,
-    description text
+    description text,
+    type integer
 );
 
 
 ALTER TABLE public.insights OWNER TO postgres;
+
+--
+-- Name: node_types; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.node_types (
+    id integer CONSTRAINT workflow_node_types_id_not_null NOT NULL,
+    name character varying(100) CONSTRAINT workflow_node_types_name_not_null NOT NULL,
+    icon character varying(10) CONSTRAINT workflow_node_types_icon_not_null NOT NULL,
+    bg_color character varying(20) DEFAULT '#ffffff'::character varying CONSTRAINT workflow_node_types_bg_color_not_null NOT NULL,
+    category text
+);
+
+
+ALTER TABLE public.node_types OWNER TO postgres;
 
 --
 -- Name: nsis_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -418,12 +433,148 @@ ALTER SEQUENCE public.users_id_seq1 OWNED BY public.users.id;
 
 
 --
+-- Name: workflow_link_metadata; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.workflow_link_metadata (
+    id integer NOT NULL,
+    link_id integer NOT NULL,
+    fieldname character varying(255) NOT NULL,
+    value text NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.workflow_link_metadata OWNER TO postgres;
+
+--
+-- Name: workflow_link_metadata_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.workflow_link_metadata_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.workflow_link_metadata_id_seq OWNER TO postgres;
+
+--
+-- Name: workflow_link_metadata_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.workflow_link_metadata_id_seq OWNED BY public.workflow_link_metadata.id;
+
+
+--
+-- Name: workflow_node_links; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.workflow_node_links (
+    id integer NOT NULL,
+    from_id integer CONSTRAINT workflow_node_links_parent_node_id_not_null NOT NULL,
+    to_id integer CONSTRAINT workflow_node_links_child_node_id_not_null NOT NULL,
+    workflow_id integer
+);
+
+
+ALTER TABLE public.workflow_node_links OWNER TO postgres;
+
+--
+-- Name: workflow_node_links_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.workflow_node_links_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.workflow_node_links_id_seq OWNER TO postgres;
+
+--
+-- Name: workflow_node_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.workflow_node_links_id_seq OWNED BY public.workflow_node_links.id;
+
+
+--
+-- Name: workflow_node_metadata; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.workflow_node_metadata (
+    id integer NOT NULL,
+    node_id integer,
+    fieldname text NOT NULL,
+    value text NOT NULL
+);
+
+
+ALTER TABLE public.workflow_node_metadata OWNER TO postgres;
+
+--
+-- Name: workflow_node_metadata_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.workflow_node_metadata_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.workflow_node_metadata_id_seq OWNER TO postgres;
+
+--
+-- Name: workflow_node_metadata_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.workflow_node_metadata_id_seq OWNED BY public.workflow_node_metadata.id;
+
+
+--
+-- Name: workflow_node_types_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.workflow_node_types_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.workflow_node_types_id_seq OWNER TO postgres;
+
+--
+-- Name: workflow_node_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.workflow_node_types_id_seq OWNED BY public.node_types.id;
+
+
+--
 -- Name: workflow_nodes; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.workflow_nodes (
     id integer NOT NULL,
-    workflow_id integer NOT NULL
+    workflow_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    label text,
+    type integer
 );
 
 
@@ -457,7 +608,11 @@ ALTER SEQUENCE public.workflow_nodes_id_seq OWNED BY public.workflow_nodes.id;
 
 CREATE TABLE public.workflows (
     id integer NOT NULL,
-    root_id integer
+    user_id integer NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    category text
 );
 
 
@@ -514,6 +669,13 @@ ALTER TABLE ONLY public.insights ALTER COLUMN id SET DEFAULT nextval('public.nsi
 
 
 --
+-- Name: node_types id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.node_types ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_types_id_seq'::regclass);
+
+
+--
 -- Name: reactions id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -539,6 +701,27 @@ ALTER TABLE ONLY public.summaries ALTER COLUMN id SET DEFAULT nextval('public.su
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq1'::regclass);
+
+
+--
+-- Name: workflow_link_metadata id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_link_metadata ALTER COLUMN id SET DEFAULT nextval('public.workflow_link_metadata_id_seq'::regclass);
+
+
+--
+-- Name: workflow_node_links id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_links ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_links_id_seq'::regclass);
+
+
+--
+-- Name: workflow_node_metadata id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_metadata ALTER COLUMN id SET DEFAULT nextval('public.workflow_node_metadata_id_seq'::regclass);
 
 
 --
@@ -618,7 +801,7 @@ COPY public.evidence (id, summary_id, insight_id, created_at) FROM stdin;
 -- Data for Name: insight_links; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.insight_links (id, child_id, parent_id, created_at) FROM stdin;
+COPY public.insight_links (id, to_id, from_id, created_at) FROM stdin;
 39	159	155	2026-08-07 17:10:11.208337-04
 40	160	155	2026-08-07 17:10:11.208337-04
 41	161	156	2026-08-07 17:10:11.208337-04
@@ -634,19 +817,92 @@ COPY public.insight_links (id, child_id, parent_id, created_at) FROM stdin;
 -- Data for Name: insights; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.insights (id, user_id, uid, title, created_at, updated_at, is_public, description) FROM stdin;
-155	2	ins-strat-01	Digital Transformation Accelerates Margin Expansion	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Automation and cloud modernization are primary drivers for operational efficiency.
-156	2	ins-ops-01	Supply Chain Realignment Reduces Overhead	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Nearshoring and multi-sourcing improve resilience against global disruptions.
-157	2	ins-tech-01	Enterprise AI Adoption Boosts Productivity	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Generative AI tools integrated into workflows increase workforce output.
-158	2	ins-rev-01	Customer Retention Drives Long-Term LTV	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Subscription and recurring revenue models stabilize enterprise cash flow.
-159	2	ins-strat-01a	Cloud Migration Lowers Infrastructure OPEX	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.
-160	2	ins-strat-01b	Process Automation Cuts Manual Errors	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	RPA implementation in finance workflows speeds up monthly closing cycles.
-161	2	ins-ops-01a	Regional Warehousing Improves Delivery SLA	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Strategically placed fulfillment centers reduce last-mile shipping times.
-162	2	ins-ops-01b	Predictive Analytics Minimizes Stockouts	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Machine learning demand forecasting reduces excess inventory holding costs.
-163	2	ins-tech-01a	Automated Code Review Speeds Delivery	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	AI coding assistants decrease developer cycle time on pull requests.
-164	2	ins-tech-01b	AI Knowledge Search Improves Resolution	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Internal LLM search reduces tier-1 support escalation rates by 35%.
-165	2	ins-rev-01a	Proactive Onboarding Decreases Churn	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Structured 90-day client onboarding increases 12-month retention rates.
-166	2	ins-rev-01b	Tiered Pricing Expands Average Order Value	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Introducing premium feature tiers captures higher enterprise willingness to pay.
+COPY public.insights (id, user_id, title, created_at, updated_at, is_public, description, type) FROM stdin;
+155	2	Digital Transformation Accelerates Margin Expansion	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Automation and cloud modernization are primary drivers for operational efficiency.	\N
+156	2	Supply Chain Realignment Reduces Overhead	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Nearshoring and multi-sourcing improve resilience against global disruptions.	\N
+157	2	Enterprise AI Adoption Boosts Productivity	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Generative AI tools integrated into workflows increase workforce output.	\N
+158	2	Customer Retention Drives Long-Term LTV	2026-08-07 17:10:11.205454-04	2026-08-07 17:10:11.205454-04	t	Subscription and recurring revenue models stabilize enterprise cash flow.	\N
+159	2	Cloud Migration Lowers Infrastructure OPEX	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.	\N
+160	2	Process Automation Cuts Manual Errors	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	RPA implementation in finance workflows speeds up monthly closing cycles.	\N
+161	2	Regional Warehousing Improves Delivery SLA	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Strategically placed fulfillment centers reduce last-mile shipping times.	\N
+162	2	Predictive Analytics Minimizes Stockouts	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Machine learning demand forecasting reduces excess inventory holding costs.	\N
+163	2	Automated Code Review Speeds Delivery	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	AI coding assistants decrease developer cycle time on pull requests.	\N
+164	2	AI Knowledge Search Improves Resolution	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Internal LLM search reduces tier-1 support escalation rates by 35%.	\N
+165	2	Proactive Onboarding Decreases Churn	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Structured 90-day client onboarding increases 12-month retention rates.	\N
+166	2	Tiered Pricing Expands Average Order Value	2026-08-07 17:10:11.207047-04	2026-08-07 17:10:11.207047-04	t	Introducing premium feature tiers captures higher enterprise willingness to pay.	\N
+168	2	Bob	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=1]	\N
+169	2	The Internet	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=2]	\N
+170	2	Sensory & Information Overload	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=3]	\N
+171	2	Data/Frame CWA Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=4]	\N
+172	2	Public Sensemaking Artifact (Medium / Zine)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=5]	\N
+173	2	Trump Admin & GOP Campaign Operatives	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=6]	\N
+174	2	Big Tech Platform Algorithmic Feeds	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=7]	\N
+175	2	Voter Roll Purges & Registration Friction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=8]	\N
+176	2	Judicial Injunction & Executive Rules Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=9]	\N
+177	2	Suppressed Electorate & Distracted Media Artifact	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=10]	\N
+178	2	Direct Organizers Seed & Grassroots Advocacy	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=14]	\N
+179	2	FOSS Commons	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=15]	\N
+180	2	Digital Sovereignty & Chilling-Effect Protection	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=16]	\N
+181	2	Asynchronous Masking-Free Knowledge Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=17]	\N
+182	2	CWA Node Metadata Drawer & Risk Simulation Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=18]	\N
+183	2	Epistemic Safety & Overload Reduction	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=19]	\N
+184	2	Reversible Multi-Topology Canvas	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=20]	\N
+185	2	Local-First E2EE Sync & UCAN Workflow Sharing	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=21]	\N
+186	2	Informed Populace (gifted, neurodivergent, etc)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=22]	\N
+187	2	Aligned Nonprofits	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=23]	\N
+188	2	Fieldnote: High-Frequency Algorithmic Noise	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=24]	\N
+189	2	Subcortical Threat & Overload Spike	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=25]	\N
+190	2	Sovereign Demand Filter (Extractive Friction Check)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=26]	\N
+191	2	Abductive Reframing & Root-Cause Isolation	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=27]	\N
+192	2	Human-in-the-Loop Agency & Epistemic Gate	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=28]	\N
+193	2	Counterfactual Clamping / do(X) Intervention	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=29]	\N
+194	2	Sanitised Causal DAG (Commons Artifact)	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=30]	\N
+195	2	Target User: Neurodivergent & Grassroots Sensemakers	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=31]	\N
+196	2	Local-First / Un-Enclosed Graph Engine	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=32]	\N
+197	2	Zero-Surveillance Cognitive Clarity	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=33]	\N
+198	2	Bottleneck: Executive Exhaustion / UI Category Silos	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=34]	\N
+199	2	Institutional Enclosure & Surveillance Rules-in-Use	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=35]	\N
+200	2	Epistemic Sovereignty & Non-Extractive Truth	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=36]	\N
+201	2	Medium Diagnostic Essays	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=37]	\N
+202	2	Local Third Places	2026-11-26 14:43:50.462399-05	2026-11-26 14:43:50.462399-05	f	[brainstorm_node_id=38]	\N
+203	2	Digital Transformation Accelerates Margin Expansion	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Automation and cloud modernization are primary drivers for operational efficiency.\n\n[brainstorm_node_id=39]	\N
+204	2	Supply Chain Realignment Reduces Overhead	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Nearshoring and multi-sourcing improve resilience against global disruptions.\n\n[brainstorm_node_id=40]	\N
+205	2	Enterprise AI Adoption Boosts Productivity	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Generative AI tools integrated into workflows increase workforce output.\n\n[brainstorm_node_id=41]	\N
+206	2	Customer Retention Drives Long-Term LTV	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Subscription and recurring revenue models stabilize enterprise cash flow.\n\n[brainstorm_node_id=42]	\N
+207	2	Cloud Migration Lowers Infrastructure OPEX	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Shifting legacy systems to cloud cuts maintenance costs by up to 25%.\n\n[brainstorm_node_id=43]	\N
+208	2	Process Automation Cuts Manual Errors	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	RPA implementation in finance workflows speeds up monthly closing cycles.\n\n[brainstorm_node_id=44]	\N
+209	2	Regional Warehousing Improves Delivery SLA	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Strategically placed fulfillment centers reduce last-mile shipping times.\n\n[brainstorm_node_id=45]	\N
+210	2	Predictive Analytics Minimizes Stockouts	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Machine learning demand forecasting reduces excess inventory holding costs.\n\n[brainstorm_node_id=46]	\N
+211	2	Automated Code Review Speeds Delivery	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	AI coding assistants decrease developer cycle time on pull requests.\n\n[brainstorm_node_id=47]	\N
+212	2	AI Knowledge Search Improves Resolution	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Internal LLM search reduces tier-1 support escalation rates by 35%.\n\n[brainstorm_node_id=48]	\N
+213	2	Proactive Onboarding Decreases Churn	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Structured 90-day client onboarding increases 12-month retention rates.\n\n[brainstorm_node_id=49]	\N
+214	2	Tiered Pricing Expands Average Order Value	2026-11-26 14:43:50.483106-05	2026-11-26 14:43:50.483106-05	f	Introducing premium feature tiers captures higher enterprise willingness to pay.\n\n[brainstorm_node_id=50]	\N
+\.
+
+
+--
+-- Data for Name: node_types; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.node_types (id, name, icon, bg_color, category) FROM stdin;
+6	Risk / Bottleneck	⚠️	#fee2e2	system
+1	Human Actor	👤	#e0f2fe	system
+2	System / Database	🗄️	#f1f5f9	system
+3	Generative AI / LLM	🤖	#fef3c7	system
+4	Validation Gate	🛡️	#dcfce7	system
+5	Impact & Reporting	📊	#f3e8ff	system
+7	Somatic / Subcortical Sensor	⚡	#ffe4e6	cwa
+8	Sensemaking & Reframing	🧩	#e0e7ff	cwa
+9	Boundary Object / Artifact	📄	#f3e8ff	cwa
+10	Sovereign Demand Filter	🧱	#ffedd5	cwa
+11	Target User / Market	🎯	#fce7f3	gtm
+12	Marketing / GTM Channel	📢	#fed7aa	gtm
+13	UX/CX Benefit	💡	#dbeafe	gtm
+14	Technical Feature	⚙️	#f3f4f6	gtm
+15	Objective / Latent Motivation	🧭	#fef9c3	cwa
+16	Constraint / Policy / Rule-in-Use	⚖️	#e2e8f0	system
+17	Ground-Truth Evidence / Fieldnote	🔍	#ccfbf1	cwa
+18	Action / Intervention / Task	⚡	#ede9fe	system
 \.
 
 
@@ -2109,10 +2365,140 @@ COPY public.users (id, username, email, password, token, avatar_uri, profile, ex
 
 
 --
+-- Data for Name: workflow_link_metadata; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.workflow_link_metadata (id, link_id, fieldname, value, created_at, updated_at) FROM stdin;
+1	94	a	b	2026-10-28 14:08:17.588587-04	2026-10-28 14:08:17.588587-04
+\.
+
+
+--
+-- Data for Name: workflow_node_links; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.workflow_node_links (id, from_id, to_id, workflow_id) FROM stdin;
+152	119	121	19
+153	119	131	19
+155	120	123	19
+164	132	136	18
+165	137	134	18
+166	136	138	18
+167	134	1807	18
+176	153	154	21
+177	154	155	21
+178	155	156	21
+179	156	157	21
+94	101	102	14
+95	102	103	14
+96	103	104	14
+100	104	106	\N
+101	104	106	14
+106	112	113	17
+107	113	114	17
+108	114	115	17
+109	115	116	17
+154	121	122	19
+156	123	124	19
+157	124	125	19
+158	125	126	19
+159	126	127	19
+160	127	128	19
+161	128	129	19
+162	129	130	19
+\.
+
+
+--
+-- Data for Name: workflow_node_metadata; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.workflow_node_metadata (id, node_id, fieldname, value) FROM stdin;
+6	101	Neurotype	2e AuDHD++
+7	101	Objective	Truth & Epistemic Safety
+8	102	Medium	Fiber
+9	102	Included Services	TV and Internet
+10	103	Affect Spikes	FEAR / RAGE / PANIC
+11	103	Neurological Layer	Subcortical Brainstem
+12	103	Trigger Vector	High-Frequency Unfiltered Internet Noise
+13	104	Framework	Cognitive Work Analysis / Abstraction Hierarchy
+14	104	Processing Engine	Parietal Spatial Mapping
+15	104	Objective	Isolate Root-Cause Latent Variables
+18	106	Format	Sanitised Causal DAG
+19	106	Visibility	Un-enclosed Public Commons
+20	106	Goal	Asynchronous Truth Sharing
+21	1801	Target Segment	Grassroots youth organizers & human rights cells
+22	1801	Core Need	Threat-resistant, unmonitored knowledge coordination
+23	1802	Target Segment	Twice-exceptional, autistic, and ADHD polymaths
+24	1802	Core Need	Low-friction, non-linear epistemic workspace
+29	1805	GTM Strategy	Grassroots word-of-mouth in privacy/activist networks
+30	1805	Distribution Vector	Decentralized cell onboarding
+33	1807	UX Research Grounding	Cognitive Work Analysis (CWA) & Sensory Load Theory
+34	1807	User Benefit	Prevents executive exhaustion and sensory overload
+35	1808	UX Research Grounding	Trauma-Informed Security & Surveillance Capitalism Studies
+36	1808	User Benefit	Removes state/platform fear and guarantees data ownership
+37	1809	UX Research Grounding	Autistic Masking & Neurodivergent Ergonomics Research
+38	1809	User Benefit	Enables deep synthesis without real-time social performance demand
+39	1810	Feature Scope	Dual-mode layout with top-down abstraction and bottom-up funnels
+40	1810	Tech Stack	D3 tree projection with reversible Y-coordinate transforms
+41	1811	Feature Scope	End-to-end encrypted local storage with permissioned link sharing
+42	1811	Tech Stack	UCAN authorization tokens & local-first offline DB
+43	1812	Feature Scope	Structured key-value metadata drawer & real-time simulation overlays
+44	1812	Tech Stack	Normalized workflow_node_metadata PostgreSQL schema
+\.
+
+
+--
 -- Data for Name: workflow_nodes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.workflow_nodes (id, workflow_id) FROM stdin;
+COPY public.workflow_nodes (id, workflow_id, created_at, updated_at, label, type) FROM stdin;
+101	14	2026-10-24 11:41:37.575-04	2026-10-24 11:41:37.575-04	Bob	1
+102	14	2026-10-25 15:10:53.996-04	2026-10-25 15:10:53.996-04	The Internet	2
+103	14	2026-10-25 15:25:09.478271-04	2026-10-25 15:25:09.478271-04	Sensory & Information Overload	7
+104	14	2026-10-25 15:25:09.478271-04	2026-10-25 15:25:09.478271-04	Data/Frame CWA Engine	8
+106	14	2026-10-25 15:25:09.478271-04	2026-10-25 15:25:09.478271-04	Public Sensemaking Artifact (Medium / Zine)	9
+112	17	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	Trump Admin & GOP Campaign Operatives	1
+113	17	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	Big Tech Platform Algorithmic Feeds	2
+114	17	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	Voter Roll Purges & Registration Friction	3
+115	17	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	Judicial Injunction & Executive Rules Engine	4
+116	17	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	Suppressed Electorate & Distracted Media Artifact	5
+1801	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Gen Z Decentralized Activist Cells	11
+136	18	2026-11-23 13:01:11.285-05	2026-11-23 13:01:11.285-05	GitHub Inspect Repo	9
+137	18	2026-11-23 13:02:37.709-05	2026-11-23 13:02:37.709-05	Krause Memorial Library	12
+1805	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Direct Organizers Seed & Grassroots Advocacy	12
+138	18	2026-11-23 14:18:48.991-05	2026-11-23 14:18:48.991-05	FOSS Commons	13
+1808	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Digital Sovereignty & Chilling-Effect Protection	13
+1809	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Asynchronous Masking-Free Knowledge Sharing	13
+140	20	2026-11-26 15:47:23.393239-05	2026-11-26 15:47:23.393239-05	Gen Z Decentralized Activist Cells	1
+141	20	2026-11-26 15:47:23.393239-05	2026-11-26 15:47:23.393239-05	Krause Memorial Library	1
+1812	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	CWA Node Metadata Drawer & Risk Simulation Engine	14
+142	20	2026-11-26 15:47:23.393239-05	2026-11-26 15:47:23.393239-05	GitHub Inspect Repo	1
+1807	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Epistemic Safety & Overload Reduction	13
+1810	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Reversible Multi-Topology Canvas	14
+1811	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Local-First E2EE Sync & UCAN Workflow Sharing	14
+1802	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Informed Populace (gifted, neurodivergent, etc)	11
+1803	18	2026-11-03 14:55:37.790402-05	2026-11-03 14:55:37.790402-05	Aligned Nonprofits	11
+121	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Fieldnote: High-Frequency Algorithmic Noise	17
+122	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Subcortical Threat & Overload Spike	7
+123	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Sovereign Demand Filter (Extractive Friction Check)	10
+124	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Abductive Reframing & Root-Cause Isolation	8
+125	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Human-in-the-Loop Agency & Epistemic Gate	4
+126	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Counterfactual Clamping / do(X) Intervention	18
+127	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Sanitised Causal DAG (Commons Artifact)	9
+128	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Target User: Neurodivergent & Grassroots Sensemakers	11
+129	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Local-First / Un-Enclosed Graph Engine	14
+130	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Zero-Surveillance Cognitive Clarity	13
+131	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Bottleneck: Executive Exhaustion / UI Category Silos	6
+119	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Institutional Enclosure & Surveillance Rules-in-Use	16
+120	19	2026-11-15 10:45:07.942821-05	2026-11-15 10:45:07.942821-05	Epistemic Sovereignty & Non-Extractive Truth	15
+132	18	2026-11-23 10:10:37.066-05	2026-11-23 10:10:37.066-05	Medium Diagnostic Essays	12
+134	18	2026-11-23 10:11:35.965-05	2026-11-23 10:11:35.965-05	Local Third Places	13
+153	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Raw Signals & Fieldnotes	17
+154	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Scope & Assumption Check	8
+155	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Bounded Draft / Synthesis	3
+156	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Inspectability & Risk Check	4
+157	21	2026-12-04 11:39:38.669221-05	2026-12-04 11:39:38.669221-05	Human Decision & Ownership	1
 \.
 
 
@@ -2120,7 +2506,13 @@ COPY public.workflow_nodes (id, workflow_id) FROM stdin;
 -- Data for Name: workflows; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.workflows (id, root_id) FROM stdin;
+COPY public.workflows (id, user_id, name, created_at, updated_at, category) FROM stdin;
+14	2	AuDHD++ Parietal Sensemaking Engine (Bob)	2026-10-24 11:41:24.934936-04	2026-10-24 11:41:24.934936-04	\N
+17	2	2026 Midterm Electoral Enclosure & Strategy	2026-10-29 10:33:50.701917-04	2026-10-29 10:33:50.701917-04	\N
+19	2	Hybrid OGATR / IAD Sensemaking & Adoption Graph	2026-11-15 10:39:13.705749-05	2026-11-15 10:39:13.705749-05	cwa
+18	2	Inspect product funnel in the world	2026-11-03 14:51:29.289289-05	2026-11-03 14:51:29.289289-05	gtm
+20	2	GTM: Gen Z Decentralized Activist Cells + GitHub Inspect Repo + Krause Memorial Library	2026-11-26 15:42:24.587032-05	2026-11-26 15:42:24.587032-05	\N
+21	2	Inspectable Sensemaking vs. Token-Maxxing	2026-12-04 11:34:53.850097-05	2026-12-04 11:34:53.850097-05	\N
 \.
 
 
@@ -2156,7 +2548,7 @@ SELECT pg_catalog.setval('public.insight_links_id_seq', 47, true);
 -- Name: nsis_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.nsis_id_seq', 167, true);
+SELECT pg_catalog.setval('public.nsis_id_seq', 214, true);
 
 
 --
@@ -2205,7 +2597,7 @@ SELECT pg_catalog.setval('public.summaries_id_seq', 1, false);
 -- Name: summaries_id_seq1; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.summaries_id_seq1', 1513, true);
+SELECT pg_catalog.setval('public.summaries_id_seq1', 1517, true);
 
 
 --
@@ -2223,17 +2615,45 @@ SELECT pg_catalog.setval('public.users_id_seq1', 45, true);
 
 
 --
+-- Name: workflow_link_metadata_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.workflow_link_metadata_id_seq', 1, true);
+
+
+--
+-- Name: workflow_node_links_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.workflow_node_links_id_seq', 179, true);
+
+
+--
+-- Name: workflow_node_metadata_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.workflow_node_metadata_id_seq', 44, true);
+
+
+--
+-- Name: workflow_node_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.workflow_node_types_id_seq', 18, true);
+
+
+--
 -- Name: workflow_nodes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.workflow_nodes_id_seq', 1, false);
+SELECT pg_catalog.setval('public.workflow_nodes_id_seq', 157, true);
 
 
 --
 -- Name: workflows_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.workflows_id_seq', 1, false);
+SELECT pg_catalog.setval('public.workflows_id_seq', 21, true);
 
 
 --
@@ -2242,6 +2662,14 @@ SELECT pg_catalog.setval('public.workflows_id_seq', 1, false);
 
 ALTER TABLE ONLY public.comments
     ADD CONSTRAINT comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: insight_links insight_links_unique_pair; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.insight_links
+    ADD CONSTRAINT insight_links_unique_pair UNIQUE (to_id, from_id);
 
 
 --
@@ -2285,14 +2713,6 @@ ALTER TABLE ONLY public.summaries
 
 
 --
--- Name: insight_links u_cp; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.insight_links
-    ADD CONSTRAINT u_cp UNIQUE (child_id, parent_id);
-
-
---
 -- Name: users u_email; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -2306,14 +2726,6 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.evidence
     ADD CONSTRAINT u_sid_iid UNIQUE (summary_id, insight_id);
-
-
---
--- Name: insights u_uid; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.insights
-    ADD CONSTRAINT u_uid UNIQUE (uid);
 
 
 --
@@ -2346,6 +2758,38 @@ ALTER TABLE ONLY public.summaries
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workflow_link_metadata workflow_link_metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_link_metadata
+    ADD CONSTRAINT workflow_link_metadata_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workflow_node_links workflow_node_links_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_links
+    ADD CONSTRAINT workflow_node_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workflow_node_metadata workflow_node_metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_metadata
+    ADD CONSTRAINT workflow_node_metadata_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: node_types workflow_node_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.node_types
+    ADD CONSTRAINT workflow_node_types_pkey PRIMARY KEY (id);
 
 
 --
@@ -2400,6 +2844,13 @@ CREATE INDEX idx_summaries_title ON public.summaries USING btree (title);
 
 
 --
+-- Name: idx_workflow_link_metadata_link_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_workflow_link_metadata_link_id ON public.workflow_link_metadata USING btree (link_id);
+
+
+--
 -- Name: insights_ix_uid; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -2442,19 +2893,11 @@ CREATE INDEX users_email ON public.users USING btree (email);
 
 
 --
--- Name: insight_links fk_ci; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.insight_links
-    ADD CONSTRAINT fk_ci FOREIGN KEY (child_id) REFERENCES public.insights(id) ON DELETE CASCADE;
-
-
---
 -- Name: workflow_nodes fk_flow; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.workflow_nodes
-    ADD CONSTRAINT fk_flow FOREIGN KEY (workflow_id) REFERENCES public.workflows(id);
+    ADD CONSTRAINT fk_flow FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 
 
 --
@@ -2482,19 +2925,19 @@ ALTER TABLE ONLY public.evidence
 
 
 --
--- Name: workflows fk_nodes; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.workflows
-    ADD CONSTRAINT fk_nodes FOREIGN KEY (root_id) REFERENCES public.workflow_nodes(id);
-
-
---
--- Name: insight_links fk_pi; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: insight_links fk_insight_links_from_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.insight_links
-    ADD CONSTRAINT fk_pi FOREIGN KEY (parent_id) REFERENCES public.insights(id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_insight_links_from_id FOREIGN KEY (from_id) REFERENCES public.insights(id) ON DELETE CASCADE;
+
+
+--
+-- Name: insight_links fk_insight_links_to_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.insight_links
+    ADD CONSTRAINT fk_insight_links_to_id FOREIGN KEY (to_id) REFERENCES public.insights(id) ON DELETE CASCADE;
 
 
 --
@@ -2554,6 +2997,70 @@ ALTER TABLE ONLY public.reactions
 
 
 --
+-- Name: workflow_node_links fk_workflow_node_links_from_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_links
+    ADD CONSTRAINT fk_workflow_node_links_from_id FOREIGN KEY (from_id) REFERENCES public.workflow_nodes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workflow_node_links fk_workflow_node_links_to_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_links
+    ADD CONSTRAINT fk_workflow_node_links_to_id FOREIGN KEY (to_id) REFERENCES public.workflow_nodes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workflow_nodes fk_workflow_node_type; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_nodes
+    ADD CONSTRAINT fk_workflow_node_type FOREIGN KEY (type) REFERENCES public.node_types(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: insights insights_type_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.insights
+    ADD CONSTRAINT insights_type_fkey FOREIGN KEY (type) REFERENCES public.node_types(id);
+
+
+--
+-- Name: workflow_link_metadata workflow_link_metadata_link_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_link_metadata
+    ADD CONSTRAINT workflow_link_metadata_link_id_fkey FOREIGN KEY (link_id) REFERENCES public.workflow_node_links(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workflow_node_links workflow_node_links_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_links
+    ADD CONSTRAINT workflow_node_links_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workflow_node_metadata workflow_node_metadata_node_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflow_node_metadata
+    ADD CONSTRAINT workflow_node_metadata_node_id_fkey FOREIGN KEY (node_id) REFERENCES public.workflow_nodes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workflows workflows_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.workflows
+    ADD CONSTRAINT workflows_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: pg_database_owner
 --
 
@@ -2565,5 +3072,5 @@ GRANT ALL ON SCHEMA public TO PUBLIC;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 55dnz6lqqBTkTPsQGp10sdoXx6zT5PWXLKH7Fi3GafOJL4IN8dBlWZx3nffKSqf
+\unrestrict 99azUIAKf7imbkIFPC4TXfNwqemgwQO8HZ3VEUvWa9NwnX3J8Re7dMRbLiOmy7B
 

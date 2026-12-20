@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import * as d3 from "d3";
-import { WorkflowNode, WorkflowNodeLink } from "@/app/types";
+import { WorkflowNode, WorkflowNodeLink } from "@/types";
 
 export interface LinkData {
   id?: number;
@@ -126,7 +126,7 @@ export function processWorkflowLayout({
 
   // Find root nodes (nodes with no incoming links)
   const childSet = new Set<number>();
-  links.forEach((l) => childSet.add(l.child_id));
+  links.forEach((l) => childSet.add(l.to_id));
 
   const rootCandidates = nodes.filter((n) => !childSet.has(n.id!));
 
@@ -143,8 +143,8 @@ export function processWorkflowLayout({
 
   const rootHierarchy = d3.hierarchy<WorkflowNode>(virtualRoot, (d: any) => {
     if (d.id === -1) return d.children;
-    const outgoing = links.filter((l) => l.parent_id === d.id);
-    return outgoing.map((l) => realNodesMap.get(l.child_id)).filter(Boolean);
+    const outgoing = links.filter((l) => l.from_id === d.id);
+    return outgoing.map((l) => realNodesMap.get(l.to_id)).filter(Boolean);
   });
 
   if (isGtm) {
@@ -195,8 +195,8 @@ export function processWorkflowLayout({
 
   const primaryLinks: LinkData[] = links.map((l) => ({
     id: l.id,
-    sourceId: l.parent_id,
-    targetId: l.child_id,
+    sourceId: l.from_id,
+    targetId: l.to_id,
     rawLink: l,
   }));
 
@@ -209,93 +209,6 @@ export function processWorkflowLayout({
     root: rootHierarchy as any,
     d3NodeMap,
   };
-}
-
-export function setupCanvasZoom(
-  svgElement: SVGSVGElement,
-  savedViewport?: { x: number; y: number; k: number },
-  onViewportChange?: (vp: { x: number; y: number; k: number }) => void,
-) {
-  const svg = d3.select(svgElement);
-  let zoomGroup = svg.select<SVGGElement>("g.zoom-container");
-  const isFirstMount = zoomGroup.empty();
-
-  if (isFirstMount) {
-    svg.attr("viewBox", `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`);
-    zoomGroup = svg.append("g").attr("class", "zoom-container");
-  } else {
-    zoomGroup.selectAll("*").remove();
-  }
-
-  const zoomBehavior = d3
-    .zoom<SVGSVGElement, unknown>()
-    .scaleExtent([0.2, 3])
-    .filter((event) => {
-      // Always allow wheel / trackpad pinch zoom
-      if (event.type === "wheel") return true;
-      // Reserve Shift+Drag on blank space for marquee box-selection;
-      // normal left-click drag pans the canvas
-      if (event.shiftKey) return false;
-      return !event.ctrlKey && event.button === 0;
-    })
-    .on("zoom", (e) => zoomGroup.attr("transform", e.transform))
-    .on("end", (e) => {
-      if (onViewportChange) {
-        onViewportChange({
-          x: e.transform.x,
-          y: e.transform.y,
-          k: e.transform.k,
-        });
-      }
-    });
-
-  // Updates filter/handlers while preserving existing svgElement.__zoom state
-  svg.call(zoomBehavior);
-
-  if (isFirstMount) {
-    const initialTransform = savedViewport
-      ? d3.zoomIdentity
-          .translate(savedViewport.x, savedViewport.y)
-          .scale(savedViewport.k)
-      : d3.zoomIdentity.translate(CANVAS_WIDTH / 2, 60);
-
-    svg.call(zoomBehavior.transform, initialTransform);
-  }
-
-  return { svg, zoomGroup };
-}
-
-export function applySelectionHighlight(
-  zoomGroup: d3.Selection<SVGGElement, unknown, null, undefined>,
-  selectedIds: Set<number>,
-) {
-  zoomGroup
-    .selectAll<
-      SVGGElement,
-      d3.HierarchyPointNode<WorkflowNode>
-    >("g.workflow-node-group")
-    .each(function (d) {
-      const isSelected = d.data.id !== undefined && selectedIds.has(d.data.id);
-      d3.select(this)
-        .select("foreignObject > div")
-        .style(
-          "box-shadow",
-          isSelected
-            ? "0 0 0 3px #2563eb, 0 6px 16px rgba(37, 99, 235, 0.25)"
-            : "0 2px 6px rgba(0, 0, 0, 0.08)",
-        );
-    });
-
-  zoomGroup
-    .selectAll<SVGPathElement, LinkData>("g.primary-links path")
-    .attr("stroke", (l) =>
-      selectedIds.has(l.sourceId) && selectedIds.has(l.targetId)
-        ? "#1d4ed8"
-        : "#3b82f6",
-    )
-    .attr("stroke-width", (l) =>
-      selectedIds.has(l.sourceId) && selectedIds.has(l.targetId) ? 4.5 : 3.5,
-    );
 }
 
 export function renderPrimaryLinks(
