@@ -4,9 +4,10 @@ Thanks for helping build `inspect` and local-first sensemaking infrastructure. A
 
 ## 1. Licensing Structure
 
-`inspect` is stewarded by **Datagotchi Labs** under a dual-tier open-source model:
-- **Core application (`inspect`):** Licensed under **GNU AGPL-3.0** (see `LICENSE`) to prevent proprietary cloud enclosure.
-- **Shared primitives / libraries (where designated):** Licensed under **GNU LGPL-3.0** (see `LICENSE-LGPL` or module-level headers) to support modular reuse across open and partner ecosystems.
+`inspect` is stewarded by **Datagotchi Labs** under a planned dual-tier open-source model (see [`LICENSE.md`](./LICENSE.md) for the current licensing notes and caveats; verbatim `LICENSE` and `LICENSE-LGPL` grants have not been added to the repo yet):
+
+- **Core application (`inspect`):** Intended for **GNU AGPL-3.0** once finalized.
+- **Shared primitives / libraries (where designated):** Intended for **GNU LGPL-3.0** (or module-level headers) to support modular reuse across open and partner ecosystems.
 
 ## 2. Contributor License Agreement (Inbound Rights & Relicensing)
 
@@ -26,3 +27,4 @@ Include the required contributor checkboxes in the Pull Request template (or add
 ```text
 Signed-off-by: Your Name <your.email@example.com>
 CLA-Agreed: Yes (I agree to the terms in CONTRIBUTING.md)
+```
