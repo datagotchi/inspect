@@ -6,7 +6,7 @@
 
 ---
 
-## 🚀 Dual Core Architecture & Integrated Primitives
+## 🚀 Core Architecture & Integrated Primitives
 
 `inspect` operates across three tightly coupled sensemaking primitives:
 
@@ -41,7 +41,7 @@ Modern teams suffer from **cognitive fragmentation**, **unvalidated black-box au
 1. Logging raw field observations directly via offline-first **Fieldnotes**.
 2. Converting operational friction into explicit, human-validated **Joint Activity Workflows (JAWs)**.
 3. Rendering localized **Bayesian network slices** so teams focus only on task-relevant causal dependencies.
-4. Maintaining **local-first, cryptographic data sovereignty** across dual database architectures (SQLite for local execution, Postgres for production sync).
+4. Maintaining **local-first, cryptographic data sovereignty** across dual database architectures (SQLite for local execution, with Postgres planned for production sync).
 
 ---
 
@@ -70,6 +70,7 @@ graph TD
 We are architecting `inspect` for high-integrity field environments:
 - **Zero-Trust Local Storage:** Local-first storage ensuring total offline independence and user data ownership.
 - **End-to-End Encryption (E2EE):** Encrypted synchronization for field logs and model metadata.
+- **Delegated Collaboration (UCANs):** Scoped, time-bound, and revocable capability tokens via User-Controlled Authorization Networks (UCANs) for multi-user collaboration without central server lock-in.
 - **Biometric Guarding & WebAuthn:** FaceID / TouchID session guarding for secure local sessions.
 - **Hardware Sovereignty:** FIDO2 / Yubikey physical security key support to verify steward identity.
 
@@ -78,6 +79,21 @@ We are architecting `inspect` for high-integrity field environments:
 ## 🛠️ Tech Stack
 
 - **Framework:** Next.js 16 (App Router, Turbopack)
-- **Database / ORM:** SQLite / LibSQL via `better-sqlite3`, Knex, and Objection.js
+- **Database / ORM:** SQLite / LibSQL via `better-sqlite3`, Knex, and Objection.js (Postgres planned for production sync)
 - **Styling & UI:** Bootstrap, Custom CSS modules
 - **Visualizations:** D3.js (Radial graphs), Mermaid.js (DAGs)
+
+---
+
+## 🤝 Contributing
+
+All external contributions must be submitted via GitHub Pull Requests and require affirmative sign-off under our contributor agreement. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening a PR—especially if you are contributing from a university lab, grant-funded project, or employer-owned machine.
+
+---
+
+## 📜 License
+
+- **Core Platform (`inspect`):** Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](./LICENSE).
+- **Shared Primitives / Libraries:** Designated reusable modules are licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)** — see [`LICENSE-LGPL`](./LICENSE-LGPL) (or module-level headers).
+
+For institutional collaborations, research partnerships, or alternative licensing inquiries, contact **Datagotchi Labs**.
