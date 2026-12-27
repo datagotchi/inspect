@@ -4,10 +4,11 @@
 
 ## Summary
 
-`Datagotchi Inspect` is planned around a **split-copyleft FOSS architecture** rather than a single one-size-fits-all license:
+`Datagotchi Inspect` is planned around a **split-copyleft + dual-license FOSS architecture** rather than a single one-size-fits-all license:
 
 - **Reusable library / UI / schema components → LGPL (targeting LGPLv3)**
 - **Hosted / networked / local-first testbed & service layers → AGPL (targeting AGPLv3)**
+- **Commercial Edition / Private Deployments → Dual-License Option** (see [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md))
 
 The goal is to keep core sensemaking primitives usable inside broader ecosystems while preventing closed, unreciprocated SaaS extraction over modified deployments.
 
@@ -45,4 +46,5 @@ Copyleft uses copyright law to require that downstream distributions of a work�
 
 - [ ] Split `LGPL` candidates and `AGPL` testbed/app code into distinct workspaces/packages with explicit `package.json` `license` fields.
 - [ ] Add verbatim FSF license texts where legally finalized (or keep this `LICENSE.md` as a temporary architecture note until counsel/maintainers sign off).
-- [ ] Link to this file from `README.md` under a **License** section.
+- [x] Link to this file from `README.md` under a **License** section.
+- [ ] Add `LICENSE-COMMERCIAL.md` describing the dual-license path for private deployments and commercial derivatives.
