@@ -102,9 +102,10 @@ All external contributions must be submitted via GitHub Pull Requests and requir
 
 ## 📜 License
 
-Licensing is currently in draft/WIP status (see [`LICENSE.md`](./LICENSE.md) for the LGPL/AGPL concepts and caveats; verbatim `LICENSE` / `LICENSE-LGPL` files are not yet committed):
+Licensing is currently in draft/WIP status (see [`LICENSE.md`](./LICENSE.md) for the split-copyleft concepts and caveats; verbatim `LICENSE` / `LICENSE-LGPL` files are not yet committed):
 
 - **Core Platform (`inspect`):** Targeting **GNU AGPL-3.0** once finalized.
 - **Shared Primitives / Libraries:** Targeting **GNU LGPL-3.0** for designated reusable modules.
+- **Commercial / Alternative Licensing:** Available for private deployments, proprietary integrations, or custom distributions without AGPL-3.0 network-copyleft obligations. See [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md).
 
-For institutional collaborations, research partnerships, or alternative licensing inquiries, contact **Datagotchi Labs**.
+For institutional collaborations, research partnerships, or commercial licensing inquiries, contact **Datagotchi Labs** (`bob@datagotchi.net`).
