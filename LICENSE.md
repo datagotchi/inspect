@@ -47,4 +47,4 @@ Copyleft uses copyright law to require that downstream distributions of a workâ€
 - [ ] Split `LGPL` candidates and `AGPL` testbed/app code into distinct workspaces/packages with explicit `package.json` `license` fields.
 - [ ] Add verbatim FSF license texts where legally finalized (or keep this `LICENSE.md` as a temporary architecture note until counsel/maintainers sign off).
 - [x] Link to this file from `README.md` under a **License** section.
-- [ ] Add `LICENSE-COMMERCIAL.md` describing the dual-license path for private deployments and commercial derivatives.
+- [x] Add `LICENSE-COMMERCIAL.md` describing the dual-license path for private deployments and commercial derivatives.
